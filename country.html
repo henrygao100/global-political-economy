@@ -6,7 +6,7 @@
 <div id="top"></div>
 <main class="wrap" id="page"></main>
 <div id="foot"></div>
-<script src="js/data.js"></script><script src="js/live.js"></script><script src="js/conflicts.js"></script><script src="js/app.js"></script>
+<script src="js/config.js"></script><script src="js/data.js"></script><script src="js/live.js"></script><script src="js/conflicts.js"></script><script src="js/app.js"></script>
 <script>
 $("#top").outerHTML = topbar(""); wireSearch();
 $("#foot").outerHTML = footer();
@@ -49,7 +49,7 @@ if (!c) {
       </div>
 
       <h2 id="events">Current events</h2>
-      <div class="card">${c.news.map(n => newsCard(n)).join("")}</div>
+      <div class="card" id="cnews">${c.news.map(n => newsCard(n)).join("")}</div>
 
       <h2 id="conflict">Conflicts and trade tensions</h2>
       <div class="card">${Object.values(CONFLICTS).flatMap(s => s.items.filter(x => x.c.includes(c.id)).map(conflictCard)).join("") || "<p class=mini>None tracked.</p>"}</div>
@@ -100,5 +100,6 @@ if (!c) {
     posts[i].up++; save(posts); render();
   });
   render();
+  poll(async () => { liveNews(await api("/news")); $("#cnews").innerHTML = c.news.map(n => newsCard(n)).join(""); }, NEWS_MS);
 }
 </script></body></html>

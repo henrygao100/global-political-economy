@@ -22,7 +22,40 @@ function newsCard(n, c) {
     <div class="news-meta"><span class="tag ${tag}">${esc(n.type)}</span>
       ${c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)} ${esc(c.name)}</a>` : ""}
       ${n.sample ? `<span class="sample" title="Placeholder until a live news feed is connected">sample</span>` : ""}</div>
-    <h4>${esc(n.head)}</h4><p>${esc(n.sum)}</p></article>`;
+    <h4>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.head)}</a>` : esc(n.head)}</h4>
+    ${n.sum ? `<p>${esc(n.sum)}</p>` : ""}
+    ${n.source ? `<p class="mini">${esc(n.source)} · ${timeAgo(n.date)}</p>` : ""}</article>`;
+}
+function timeAgo(iso) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  return m < 60 ? m + "m ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago";
+}
+
+// Live data: poll the Worker API (js/config.js). Markets every 60s, news every hour.
+// Pauses while the tab is hidden and refreshes immediately when it becomes visible again.
+async function api(path) {
+  const r = await fetch(window.API_BASE + path, { cache: "no-store" });
+  if (!r.ok) throw new Error(path + " " + r.status);
+  return r.json();
+}
+function poll(fn, ms) {
+  if (!window.API_BASE) return;
+  let last = 0;
+  const tick = async () => {
+    if (document.hidden || Date.now() - last < ms - 1000) return;
+    last = Date.now();
+    try { await fn(); } catch (e) { console.warn("live update failed", e.message); }
+  };
+  tick(); setInterval(tick, ms);
+  document.addEventListener("visibilitychange", tick);
+}
+const MARKET_MS = 60 * 1000, NEWS_MS = 60 * 60 * 1000;
+function liveNews(data) {
+  COUNTRIES.forEach(c => {
+    const items = data.countries[c.id];
+    if (items && items.length) c.news = items;
+  });
+  window.NEWS_LIVE = data.asof;
 }
 function topbar(active) {
   return `<header class="topbar"><div class="wrap bar">
