@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Political Economy</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body>
+<div id="top"></div>
+<main class="wrap">
+  <h1>Global Political Economy</h1>
+  <p class="sub">The state of markets, commodities, conflict and trade, and how it hits 10 key countries. <span id="asof"></span></p>
+
+  <section id="markets"><h2>Financial markets &amp; commodities</h2><div id="mgrid" class="mgrid"></div></section>
+
+  <section id="conflict" style="margin-top:32px">
+    <h2>Conflict &amp; tension monitor</h2>
+    <p class="sub" id="creview"></p>
+    <div id="cols" class="cols3"></div>
+  </section>
+
+  <div class="two">
+    <section id="news">
+      <h2>Current events feed</h2>
+      <div id="filters" class="filters"></div>
+      <div class="card" id="feed"></div>
+    </section>
+    <aside>
+      <h2>Highest risk</h2>
+      <div class="card"><div id="rank" class="bars"></div></div>
+    </aside>
+  </div>
+
+  <section id="countries" style="margin-top:32px">
+    <h2>Country risk markets</h2>
+    <p class="sub">Higher score = higher risk. Sparkline: real GDP growth, IMF data.</p>
+    <div id="cards" class="grid"></div>
+  </section>
+
+  <section id="compare" style="margin-top:32px">
+    <h2>Compare countries</h2>
+    <p class="sub" id="cmpsub">Click a column header to sort.</p>
+    <div class="card scroll"><table id="tbl"></table></div>
+  </section>
+</main>
+<div id="foot"></div>
+<script src="js/data.js"></script><script src="js/live.js"></script><script src="js/markets.js"></script><script src="js/conflicts.js"></script><script src="js/app.js"></script>
+<script>
+$("#top").outerHTML = topbar("home"); wireSearch();
+$("#foot").outerHTML = footer();
+
+// Markets
+if (window.MARKETS) {
+  $("#asof").textContent = "Markets as of " + new Date(MARKETS.asof).toLocaleString() + ".";
+  $("#mgrid").innerHTML = Object.entries(MARKETS.groups).map(([g, items]) => `<div class="card"><h3>${esc(g)}</h3>${items.map(marketRow).join("")}</div>`).join("");
+} else $("#mgrid").innerHTML = `<div class="card mini">Market data not loaded. Run <code>node scripts/fetch-markets.mjs</code>.</div>`;
+
+// Conflict sections
+$("#creview").textContent = CONFLICTS_REVIEWED + ".";
+$("#cols").innerHTML = Object.values(CONFLICTS).map(s => `<div class="card"><h3>${esc(s.title)}</h3><p class="mini" style="margin-top:0">${esc(s.blurb)}</p>${[...s.items].sort((a, b) => b.sev - a.sev).map(conflictCard).join("")}</div>`).join("");
+
+// Country cards
+$("#cards").innerHTML = COUNTRIES.map(c => {
+  const s = composite(c), [lab, cls] = riskLabel(s), g = c.growth;
+  return `<a class="card ccard" href="country.html?c=${c.id}">
+    <div class="top"><span class="code">${esc(c.code)}</span><span class="risk-pill ${cls}">${lab}</span></div>
+    <div><b>${esc(c.name)}</b><div class="mini">${esc(c.region)}</div></div>
+    <div class="top"><span class="score">${s}</span>${sparkline(g)}</div>
+    <div class="mini">GDP growth ${g[g.length - 1]}% · inflation ${c.stats.inflation}%</div></a>`;
+}).join("");
+
+// Ranking
+$("#rank").innerHTML = [...COUNTRIES].sort((a, b) => composite(b) - composite(a)).map(c => {
+  const s = composite(c), col = s >= 65 ? "var(--red)" : s >= 50 ? "var(--amber)" : s >= 35 ? "var(--blue)" : "var(--green)";
+  return `<div class="bar-row"><a href="country.html?c=${c.id}">${esc(c.name)}</a><div class="bar-track"><div class="bar-fill" style="width:${s}%;background:${col}"></div></div><b>${s}</b></div>`;
+}).join("");
+
+// News feed with type filter
+const all = COUNTRIES.flatMap(c => c.news.map(n => ({ n, c })));
+const types = ["All", ...new Set(all.map(x => x.n.type))];
+let cur = "All";
+function renderFeed() {
+  $("#filters").innerHTML = types.map(t => `<button class="${t === cur ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
+  $("#feed").innerHTML = all.filter(x => cur === "All" || x.n.type === cur).map(x => newsCard(x.n, x.c)).join("");
+}
+$("#filters").addEventListener("click", e => { const t = e.target.dataset.t; if (t) { cur = t; renderFeed(); } });
+renderFeed();
+
+// Comparison table (sortable)
+if (window.LIVE) $("#cmpsub").textContent = `Click a column header to sort. IMF WEO data for ${LIVE.year}, fetched ${LIVE.asof}; birth rate, life expectancy, homicide and military figures are older approximations.`;
+let sortK = "gdp", dir = -1;
+function renderTable() {
+  const rows = [...COUNTRIES].sort((a, b) => (sortK === "risk" ? composite(a) - composite(b) : a.stats[sortK] - b.stats[sortK]) * dir);
+  const colour = (d, v) => {
+    if (d.goodHigh === undefined) return "";
+    const vals = COUNTRIES.map(c => c.stats[d.k]).sort((a, b) => a - b), med = vals[Math.floor(vals.length / 2)];
+    return (v >= med) === d.goodHigh ? "good" : "bad";
+  };
+  $("#tbl").innerHTML = `<thead><tr><th>Country</th><th data-k="risk">Risk</th>${STAT_DEFS.map(d => `<th data-k="${d.k}" title="${d.unit}">${d.label}</th>`).join("")}</tr></thead>
+  <tbody>${rows.map(c => `<tr><td><a href="country.html?c=${c.id}">${esc(c.name)}</a></td><td>${composite(c)}</td>${STAT_DEFS.map(d => `<td class="${colour(d, c.stats[d.k])}">${d.fmt(c.stats[d.k])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+$("#tbl").addEventListener("click", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  dir = k === sortK ? -dir : -1; sortK = k; renderTable();
+});
+renderTable();
+</script></body></html>

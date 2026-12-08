@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Country — Global Political Economy</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body>
+<div id="top"></div>
+<main class="wrap" id="page"></main>
+<div id="foot"></div>
+<script src="js/data.js"></script><script src="js/live.js"></script><script src="js/conflicts.js"></script><script src="js/app.js"></script>
+<script>
+$("#top").outerHTML = topbar(""); wireSearch();
+$("#foot").outerHTML = footer();
+
+const id = new URLSearchParams(location.search).get("c");
+const c = COUNTRIES.find(x => x.id === id);
+if (!c) {
+  $("#page").innerHTML = `<h1>Country not found</h1><p><a href="index.html">Back to all countries</a></p>`;
+} else {
+  document.title = c.name + " — Global Political Economy";
+  const s = composite(c), [lab, cls] = riskLabel(s), g = c.growth;
+  const lvl = { high: ["High", "t-red"], med: ["Medium", "t-amber"], low: ["Low", "t-green"] };
+  const col = v => v >= 65 ? "var(--red)" : v >= 50 ? "var(--amber)" : v >= 35 ? "var(--blue)" : "var(--green)";
+  const names = { political: "Political", economic: "Economic", social: "Social", geopolitical: "Geopolitical" };
+
+  $("#page").innerHTML = `
+  <div class="crumbs"><a href="index.html">Markets</a> › ${esc(c.name)}</div>
+  <h1>${esc(c.name)}</h1>
+  <p class="sub">${esc(c.region)} · Capital: ${esc(c.capital)}</p>
+  <div class="article">
+    <article>
+      <p class="lead">${esc(c.summary)}</p>
+      <div class="toc"><b>Contents</b><a href="#politics">1. Political system</a><a href="#economy">2. Economy</a><a href="#risks">3. Key risks</a><a href="#stats">4. Statistics</a><a href="#events">5. Current events</a><a href="#conflict">6. Conflicts and trade tensions</a><a href="#discuss">7. Discussion</a></div>
+
+      <h2 id="politics">Political system</h2><p>${esc(c.political)}</p>
+      <h2 id="economy">Economy</h2><p>${esc(c.economy)}</p>
+      <p><b>Strengths:</b></p><ul class="plain">${c.strengths.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+
+      <h2 id="risks">Key risks</h2>
+      <div>${c.risks.map(r => `<div class="risk-item"><span class="tag ${lvl[r.l][1]}">${lvl[r.l][0]}</span><b>${esc(r.t)}</b><div class="mini" style="font-size:14px">${esc(r.d)}</div></div>`).join("")}</div>
+
+      <h2 id="stats">Statistics</h2>
+      <div class="card scroll"><table><thead><tr><th>Indicator</th><th>Value</th></tr></thead><tbody>
+        ${STAT_DEFS.map(d => `<tr><td>${d.label}</td><td>${d.fmt(c.stats[d.k])}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="note">Macro figures: IMF WEO ${window.LIVE ? LIVE.year : "~2023"} (may be an estimate); other indicators approximate. GDP growth history:</p>
+      <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+        ${sparkline(g, 220, 60)}
+        <div class="mini">${GROWTH_YEARS.map((y, i) => `${y}: <b class="${g[i] >= 0 ? "good" : "bad"}">${g[i]}%</b>`).join(" · ")}</div>
+      </div>
+
+      <h2 id="events">Current events</h2>
+      <div class="card">${c.news.map(n => newsCard(n)).join("")}</div>
+
+      <h2 id="conflict">Conflicts and trade tensions</h2>
+      <div class="card">${Object.values(CONFLICTS).flatMap(s => s.items.filter(x => x.c.includes(c.id)).map(conflictCard)).join("") || "<p class=mini>None tracked.</p>"}</div>
+
+      <h2 id="discuss">Discussion</h2>
+      <form class="compose" id="form">
+        <input id="name" placeholder="Your name" maxlength="40" required>
+        <textarea id="body" rows="3" placeholder="Share your take on ${esc(c.name)}…" maxlength="1000" required></textarea>
+        <button>Post</button>
+      </form>
+      <p class="note">Demo mode: posts are stored only in your browser. A shared backend is needed for real community discussion.</p>
+      <div id="posts"></div>
+    </article>
+
+    <aside class="card infobox">
+      <div class="top mini">RISK INDEX</div>
+      <div class="price"><span class="score">${s}</span><span class="risk-pill ${cls}">${lab}</span></div>
+      <div class="bars" style="margin:12px 0 16px">
+        ${Object.entries(c.scores).map(([k, v]) => `<div class="bar-row"><span>${names[k]}</span><div class="bar-track"><div class="bar-fill" style="width:${v}%;background:${col(v)}"></div></div><b>${v}</b></div>`).join("")}
+      </div>
+      <dl>
+        <dt>Government</dt><dd>${esc(c.government)}</dd>
+        <dt>Population</dt><dd>${STAT_DEFS[0].fmt(c.stats.pop)}</dd>
+        <dt>GDP</dt><dd>${STAT_DEFS[1].fmt(c.stats.gdp)}</dd>
+        <dt>GDP growth</dt><dd>${c.stats.growth}%</dd>
+        <dt>Inflation</dt><dd>${c.stats.inflation}%</dd>
+        <dt>Life expectancy</dt><dd>${c.stats.life} yrs</dd>
+      </dl>
+    </aside>
+  </div>`;
+
+  // Discussion (localStorage demo)
+  const KEY = "pr-posts-" + c.id;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+  const save = p => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} };
+  let posts = load();
+  const render = () => {
+    $("#posts").innerHTML = posts.length ? posts.map((p, i) => `<div class="post"><span class="who">${esc(p.name)}</span><span class="when">${new Date(p.t).toLocaleString()}</span>
+      <div>${esc(p.body)}</div><button data-i="${i}">▲ ${p.up}</button></div>`).join("") : `<p class="mini">No posts yet. Start the conversation.</p>`;
+  };
+  $("#form").addEventListener("submit", e => {
+    e.preventDefault();
+    posts.unshift({ name: $("#name").value.trim(), body: $("#body").value.trim(), t: Date.now(), up: 0 });
+    save(posts); $("#body").value = ""; render();
+  });
+  $("#posts").addEventListener("click", e => {
+    const i = e.target.dataset.i; if (i === undefined) return;
+    posts[i].up++; save(posts); render();
+  });
+  render();
+}
+</script></body></html>
