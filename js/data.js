@@ -14,7 +14,6 @@ window.COUNTRIES = [
     economy: "Decades of export- and investment-led growth are giving way to a slower, consumption-oriented model. A prolonged property-sector downturn, heavy local-government debt and weak household confidence are the main drags, while advanced manufacturing, EVs and clean-energy equipment are major strengths.",
     stats: { pop: 1409, gdp: 17.8, gdppc: 12600, growth: 5.2, inflation: 0.2, birth: 6.4, life: 78.2, homicide: 0.5, unemp: 5.2, debt: 84, military: 1.7 },
     growth: [6.0, 2.2, 8.4, 3.0, 5.2],
-    scores: { political: 55, economic: 55, social: 40, geopolitical: 75 },
     risks: [
       { t: "Taiwan Strait tensions", l: "high", d: "Military pressure around Taiwan creates tail risk for global trade, semiconductors and US-China relations." },
       { t: "Property & local-government debt", l: "high", d: "Developer defaults and hidden local debt weigh on growth and financial stability." },
@@ -36,7 +35,6 @@ window.COUNTRIES = [
     economy: "Resilient and innovation-driven, led by technology, services and energy. Strengths include deep capital markets and productivity growth; concerns include a large federal deficit, rising interest costs and affordability pressures.",
     stats: { pop: 335, gdp: 27.7, gdppc: 82700, growth: 2.9, inflation: 4.1, birth: 10.7, life: 78.4, homicide: 5.7, unemp: 3.6, debt: 120, military: 3.4 },
     growth: [2.3, -2.8, 5.9, 1.9, 2.9],
-    scores: { political: 45, economic: 30, social: 45, geopolitical: 40 },
     risks: [
       { t: "Political polarization", l: "high", d: "Deep partisan divides raise the risk of policy volatility, shutdowns and contested institutions." },
       { t: "Federal debt and deficits", l: "med", d: "Debt above 100% of GDP and rising interest costs limit fiscal flexibility." },
@@ -58,7 +56,6 @@ window.COUNTRIES = [
     economy: "A war economy: heavy military spending and import substitution have supported headline growth despite sweeping Western sanctions, but at the cost of high inflation, high interest rates, labor shortages and reduced access to Western technology and capital.",
     stats: { pop: 143.8, gdp: 2.0, gdppc: 14000, growth: 3.6, inflation: 5.9, birth: 8.7, life: 73.2, homicide: 6.0, unemp: 3.2, debt: 20, military: 5.9 },
     growth: [2.2, -2.7, 5.9, -1.2, 3.6],
-    scores: { political: 80, economic: 75, social: 65, geopolitical: 95 },
     risks: [
       { t: "War in Ukraine", l: "high", d: "The ongoing conflict drives casualties, sanctions exposure and the risk of wider escalation with NATO." },
       { t: "Sanctions and isolation", l: "high", d: "Limits on finance, technology and energy markets constrain long-term growth." },
@@ -80,7 +77,6 @@ window.COUNTRIES = [
     economy: "Emerging from decades of deflation, with rising wages and a weak yen supporting exporters. The central challenge is a shrinking, aging workforce and the highest public debt ratio among major economies.",
     stats: { pop: 124.5, gdp: 4.2, gdppc: 33800, growth: 1.9, inflation: 3.3, birth: 5.8, life: 84.1, homicide: 0.2, unemp: 2.6, debt: 255, military: 1.2 },
     growth: [-0.4, -4.2, 2.7, 1.0, 1.9],
-    scores: { political: 20, economic: 40, social: 15, geopolitical: 40 },
     risks: [
       { t: "Aging and shrinking population", l: "high", d: "Fewer workers and rising healthcare and pension costs weigh on growth." },
       { t: "Public debt", l: "med", d: "Debt around 255% of GDP leaves little room as interest rates rise." },
@@ -102,7 +98,6 @@ window.COUNTRIES = [
     economy: "Diversified, with strengths in aerospace, luxury, energy (largely nuclear) and tourism. Persistent budget deficits, high public spending and elevated debt have drawn rating-agency and market scrutiny.",
     stats: { pop: 68.2, gdp: 3.0, gdppc: 44400, growth: 0.9, inflation: 5.7, birth: 9.9, life: 83.0, homicide: 1.1, unemp: 7.3, debt: 110, military: 2.0 },
     growth: [1.8, -7.5, 6.4, 2.5, 0.9],
-    scores: { political: 45, economic: 40, social: 40, geopolitical: 25 },
     risks: [
       { t: "Parliamentary fragmentation", l: "high", d: "No stable majority raises the odds of government collapse and delayed reforms." },
       { t: "Deficit and debt", l: "med", d: "Large deficits and borrowing costs pressure the budget and EU fiscal rules." },
@@ -124,7 +119,6 @@ window.COUNTRIES = [
     economy: "Growing rapidly on services, digital public infrastructure and rising manufacturing, supported by a young population. Challenges include job creation, informal employment, infrastructure gaps and uneven regional development.",
     stats: { pop: 1428, gdp: 3.6, gdppc: 2480, growth: 8.2, inflation: 5.4, birth: 16.4, life: 72.0, homicide: 2.1, unemp: 4.2, debt: 82, military: 2.4 },
     growth: [3.9, -5.8, 9.7, 7.0, 8.2],
-    scores: { political: 45, economic: 35, social: 55, geopolitical: 60 },
     risks: [
       { t: "India-Pakistan and China border tensions", l: "high", d: "Nuclear-armed neighbors and unresolved borders can escalate quickly." },
       { t: "Jobs for a young workforce", l: "high", d: "Millions enter the labor market yearly; formal job creation lags." },
@@ -146,7 +140,6 @@ window.COUNTRIES = [
     economy: "A services-heavy economy with strengths in finance, professional services and life sciences. Growth has been sluggish, productivity weak, and public services and living standards under strain.",
     stats: { pop: 68.3, gdp: 3.3, gdppc: 48900, growth: 0.1, inflation: 7.3, birth: 9.6, life: 81.0, homicide: 1.0, unemp: 4.0, debt: 101, military: 2.3 },
     growth: [1.6, -10.3, 8.6, 4.8, 0.1],
-    scores: { political: 30, economic: 40, social: 25, geopolitical: 25 },
     risks: [
       { t: "Low productivity growth", l: "med", d: "Weak investment and productivity limit wage growth and the tax base." },
       { t: "Post-Brexit trade friction", l: "med", d: "Trade barriers with the EU continue to weigh on exports and investment." },
@@ -168,7 +161,6 @@ window.COUNTRIES = [
     economy: "Commodity-driven (soy, iron ore, oil, beef) with a large domestic market. Chronic issues include high real interest rates, fiscal sustainability concerns, a complex tax system and inequality.",
     stats: { pop: 211, gdp: 2.2, gdppc: 10300, growth: 2.9, inflation: 4.6, birth: 12.0, life: 75.5, homicide: 21.0, unemp: 7.8, debt: 85, military: 1.1 },
     growth: [1.2, -3.3, 4.8, 3.0, 2.9],
-    scores: { political: 50, economic: 50, social: 65, geopolitical: 25 },
     risks: [
       { t: "Violent crime and organized gangs", l: "high", d: "High homicide rates and powerful criminal factions affect daily life and investment." },
       { t: "Fiscal sustainability", l: "med", d: "Rising public debt and spending rigidity keep interest rates high." },
@@ -190,7 +182,6 @@ window.COUNTRIES = [
     economy: "Heavily dependent on oil revenue. Recent reforms, including removing fuel subsidies and unifying the exchange rate, have been painful: the naira has fallen sharply and inflation has surged, squeezing households, while reforms aim to rebuild investor confidence.",
     stats: { pop: 223.8, gdp: 0.36, gdppc: 1620, growth: 2.9, inflation: 24.7, birth: 37.0, life: 54.6, homicide: 22.0, unemp: 4.1, debt: 40, military: 0.6 },
     growth: [2.2, -1.8, 3.6, 3.3, 2.9],
-    scores: { political: 75, economic: 75, social: 80, geopolitical: 45 },
     risks: [
       { t: "Insecurity", l: "high", d: "Jihadist insurgency in the northeast, banditry in the northwest and kidnappings elsewhere." },
       { t: "Inflation and currency weakness", l: "high", d: "Naira devaluation and subsidy removal have sharply raised living costs." },
@@ -212,7 +203,6 @@ window.COUNTRIES = [
     economy: "Industrial and export-oriented (autos, machinery, chemicals). It has stagnated recently, hit by the loss of cheap Russian gas, weak Chinese demand, an aging workforce and heavy bureaucracy and underinvestment.",
     stats: { pop: 84.5, gdp: 4.5, gdppc: 52800, growth: -0.3, inflation: 6.0, birth: 8.2, life: 81.2, homicide: 0.8, unemp: 3.1, debt: 64, military: 1.5 },
     growth: [1.1, -3.7, 3.2, 1.8, -0.3],
-    scores: { political: 25, economic: 40, social: 20, geopolitical: 25 },
     risks: [
       { t: "Industrial competitiveness", l: "high", d: "High energy costs and Chinese competition threaten autos, chemicals and machinery." },
       { t: "Energy transition", l: "med", d: "Phasing out nuclear and coal while scaling renewables raises cost and reliability questions." },
@@ -230,7 +220,7 @@ window.COUNTRIES = [
 
 window.STAT_DEFS = [
   { k: "pop", label: "Population", unit: "M", fmt: v => v >= 1000 ? (v / 1000).toFixed(2) + " B" : (v >= 10 ? v.toFixed(1) : v.toFixed(2)) + " M" },
-  { k: "gdp", label: "GDP (nominal)", unit: "$T", fmt: v => v >= 1 ? "$" + v.toFixed(2) + " T" : "$" + (v * 1000).toFixed(v >= 0.1 ? 0 : 1) + " B" },
+  { k: "gdp", label: "GDP (nominal)", unit: "$T", fmt: v => v >= 1 ? "$" + v.toFixed(2) + " T" : "$" + (v * 1000).toFixed(v >= 0.01 ? 0 : 1) + " B" },
   { k: "gdppc", label: "GDP per capita", unit: "$", fmt: v => "$" + v.toLocaleString() },
   { k: "growth", label: "GDP growth", unit: "%", fmt: v => v + "%", goodHigh: true },
   { k: "inflation", label: "Inflation", unit: "%", fmt: v => v + "%", goodHigh: false },

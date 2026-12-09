@@ -6,7 +6,7 @@
 <div id="top"></div>
 <main class="wrap" id="page"></main>
 <div id="foot"></div>
-<script src="js/config.js"></script><script src="js/world.js"></script><script src="js/data.js"></script><script src="js/profiles.js"></script><script src="js/live.js"></script><script src="js/conflicts.js"></script><script src="js/outlook.js"></script><script src="js/app.js"></script>
+<script src="js/config.js"></script><script src="js/world.js"></script><script src="js/data.js"></script><script src="js/profiles.js"></script><script src="js/lite-americas.js"></script><script src="js/lite-europe1.js"></script><script src="js/lite-europe2.js"></script><script src="js/lite-mena.js"></script><script src="js/lite-ssa1.js"></script><script src="js/lite-ssa2.js"></script><script src="js/lite-asia.js"></script><script src="js/lite.js"></script><script src="js/live.js"></script><script src="js/conflicts.js"></script><script src="js/outlook.js"></script><script src="js/app.js"></script>
 <script>
 $("#top").outerHTML = topbar(""); wireSearch();
 $("#foot").outerHTML = footer();
@@ -19,8 +19,6 @@ if (!c) {
   document.title = c.name + " — Global Political Economy";
   const full = !c.light;
   const lvl = { high: ["High", "t-red"], med: ["Medium", "t-amber"], low: ["Low", "t-green"] };
-  const col = v => v >= 65 ? "var(--red)" : v >= 50 ? "var(--amber)" : v >= 35 ? "var(--blue)" : "var(--green)";
-  const names = { political: "Political", economic: "Economic", social: "Social", geopolitical: "Geopolitical" };
   const statRows = STAT_DEFS.filter(d => c.stats[d.k] != null);
   const hasEvents = !!(window.EVENTS && EVENTS[c.id]);
 
@@ -30,21 +28,14 @@ if (!c) {
     ["markets", "Prediction markets"], ["events", "Current events"], ["conflict", "Conflicts and trade tensions"], ["discuss", "Discussion"]
   ].filter(Boolean).map((x, i) => `<a href="#${x[0]}">${i + 1}. ${x[1]}</a>`).join("");
 
-  const infobox = full ? (() => {
-    const s = composite(c), [lab, cls] = riskLabel(s);
-    return `<div class="top mini">RISK INDEX</div>
-      <div class="price"><span class="score">${s}</span><span class="risk-pill ${cls}">${lab}</span></div>
-      <div class="bars" style="margin:12px 0 16px">
-        ${Object.entries(c.scores).map(([k, v]) => `<div class="bar-row"><span>${names[k]}</span><div class="bar-track"><div class="bar-fill" style="width:${v}%;background:${col(v)}"></div></div><b>${v}</b></div>`).join("")}
-      </div>`;
-  })() : `<div class="mini">DATA-ONLY PAGE</div><p class="mini" style="margin:4px 0 12px">No risk score yet. A full profile is only available for the 10 featured countries.</p>`;
-  const info = [["Region", esc(c.region)], full && ["Government", esc(c.government)], ...["pop", "gdp", "growth", "inflation", "unemp"].map(k => {
+  const infobox = `<div style="margin-bottom:12px">${flagImg(c).replace('width="40"', 'width="96"')}</div>`;
+  const info = [["Region", esc(c.region)], full && c.government && ["Government", esc(c.government)], ...["pop", "gdp", "growth", "inflation", "unemp"].map(k => {
     const d = STAT_DEFS.find(x => x.k === k); return c.stats[k] != null && [d.label, d.fmt(c.stats[k])];
   })].filter(Boolean).map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join("");
 
   $("#page").innerHTML = `
   <div class="crumbs"><a href="index.html">Markets</a> › <a href="index.html#regions" data-region="${esc(c.region)}">${esc(c.region)}</a> › ${esc(c.name)}</div>
-  <h1>${esc(c.name)}</h1>
+  <h1 style="display:flex;align-items:center;gap:14px">${flagImg(c)}<span>${esc(c.name)}</span></h1>
   <p class="sub">${esc(c.region)}${full ? " · Capital: " + esc(c.capital) : ""}</p>
   <div class="article">
     <article>
@@ -56,7 +47,7 @@ if (!c) {
       <p class="note">${esc(c.partiesNote)}</p>
       <div class="card">${c.parties.map(p => `<div class="risk-item"><b>${esc(p.n)}</b> <span class="chip">${esc(p.s)}</span><div class="mini" style="font-size:14px;margin-top:4px">${esc(p.a)}</div></div>`).join("")}</div>
       ${supportHTML(c)}
-      <p class="note">Party landscape compiled from background knowledge. Verify against current election results and polling.</p>` : ""}
+      <p class="note">Party landscape compiled from background knowledge. Verify against current election results and polling.${c.deep ? "" : " This is a concise profile: it does not yet include vote-share percentages or a 2027 event calendar."}</p>` : ""}
 
       <h2 id="economy">Economy</h2><p>${esc(c.economy)}</p>
       ${c.companies ? `<h3>Economic strengths: companies and numbers</h3>
@@ -64,8 +55,8 @@ if (!c) {
       <p class="note">Figures are approximate (mostly 2023-2024). Verify against company filings and official statistics.</p>` : `<ul class="plain">${c.strengths.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`}
 
       <h2 id="risks">Key risks</h2>
-      <p class="note">Click a risk for specifics and what to watch.</p>
-      <div>${c.risks.map(r => `<details class="risk-item"><summary><span class="tag ${lvl[r.l][1]}">${lvl[r.l][0]}</span><b>${esc(r.t)}</b><div class="mini" style="font-size:14px">${esc(r.d)}</div></summary>${r.more ? `<div class="more">${esc(r.more)}</div>` : ""}</details>`).join("")}</div>` : ""}
+      ${c.risks.some(r => r.more) ? `<p class="note">Click a risk for specifics and what to watch.</p>` : ""}
+      <div>${c.risks.map(r => { const tag = r.l ? `<span class="tag ${lvl[r.l][1]}">${lvl[r.l][0]}</span>` : ""; const head = `${tag}<b>${esc(r.t)}</b><div class="mini" style="font-size:14px">${esc(r.d)}</div>`; return r.more ? `<details class="risk-item"><summary>${head}</summary><div class="more">${esc(r.more)}</div></details>` : `<div class="risk-item">${head}</div>`; }).join("")}</div>` : ""}
 
       <h2 id="stats">Statistics and GDP history</h2>
       <div class="card scroll"><table><thead><tr><th>Indicator</th><th>Value</th></tr></thead><tbody>

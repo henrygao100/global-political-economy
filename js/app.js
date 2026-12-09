@@ -2,13 +2,6 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function composite(c) {
-  const v = Object.values(c.scores);
-  return Math.round(v.reduce((a, b) => a + b, 0) / v.length);
-}
-function riskLabel(n) {
-  return n >= 65 ? ["Very high", "r-vh"] : n >= 50 ? ["High", "r-h"] : n >= 35 ? ["Moderate", "r-m"] : ["Low", "r-l"];
-}
 function sparkline(vals, w = 120, h = 36) {
   const min = Math.min(...vals), max = Math.max(...vals), rng = max - min || 1;
   const pts = vals.map((v, i) => [(i / (vals.length - 1)) * (w - 4) + 2, h - 3 - ((v - min) / rng) * (h - 6)]);
@@ -76,7 +69,7 @@ function wireSearch() {
   document.addEventListener("click", e => { if (!e.target.closest(".bar")) box.hidden = true; });
 }
 function footer() {
-  return `<footer class="wrap foot">Risk scores are an illustrative editorial index, not investment advice. Macro statistics: IMF World Economic Outlook (latest year may be an estimate); other indicators approximate and unverified. Markets: delayed snapshot from an unofficial feed. Items tagged “sample” are placeholders.</footer>`;
+  return `<footer class="wrap foot">Not investment advice. Macro statistics: IMF World Economic Outlook (latest year may be an estimate); other indicators approximate and unverified. Markets: delayed snapshot from an unofficial feed. Items tagged “sample” are placeholders.</footer>`;
 }
 
 // Merge live IMF data (js/live.js) over the static fallbacks in data.js
@@ -119,11 +112,11 @@ function avgGrowth(h, a, b) {
 // Average real growth by decade. Reported only if decades differ substantially (>= 1.5 percentage points).
 function growthPeriods(c) {
   const P = [[1996, 2005], [2006, 2015], [2016, 2025]];
-  const rows = P.map(([a, b]) => ({ a, b, v: avgGrowth(c.growthHist, a, b) }));
-  const all = avgGrowth(c.growthHist, 1996, 2025);
+  const rows = P.map(([a, b]) => ({ a, b, v: avgGrowth(c.growthHist || {}, a, b) })).filter(r => r.v != null);
+  const all = avgGrowth(c.growthHist || {}, 1996, 2025);
   const vals = rows.map(r => r.v);
-  const spread = Math.max(...vals) - Math.min(...vals);
-  return { rows, all, spread, different: spread >= 1.5 };
+  const spread = vals.length > 1 ? Math.max(...vals) - Math.min(...vals) : 0;
+  return { rows, all, spread, different: rows.length > 1 && spread >= 1.5 };
 }
 function niceMax(v) {
   const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
@@ -132,11 +125,11 @@ function niceMax(v) {
 function gdpChartHTML(c) {
   const g = growthPeriods(c);
   const pct = v => (v >= 0 ? "+" : "") + v.toFixed(1) + "%";
-  const summary = g.different
+  const summary = g.all == null ? "" : g.different
     ? `<p class="note"><b>Growth has changed a lot over time</b> (decade averages differ by ${g.spread.toFixed(1)} percentage points). Average real GDP growth:</p>
-       <div class="card scroll"><table><thead><tr><th>Period</th>${g.rows.map(r => `<th>${r.a}–${r.b}</th>`).join("")}<th>1996–2025</th></tr></thead>
+       <div class="card scroll"><table><thead><tr><th>Period</th>${g.rows.map(r => `<th>${r.a}–${r.b}</th>`).join("")}<th>All years</th></tr></thead>
        <tbody><tr><td>Avg. real GDP growth / yr</td>${g.rows.map(r => `<td class="${r.v >= 0 ? "good" : "bad"}">${pct(r.v)}</td>`).join("")}<td><b>${pct(g.all)}</b></td></tr></tbody></table></div>`
-    : `<p class="note">Average real GDP growth has been fairly steady: <b>${pct(g.all)} per year</b> over 1996–2025 (decade averages within ${g.spread.toFixed(1)} percentage points of each other).</p>`;
+    : `<p class="note">Average real GDP growth has been fairly steady: <b>${pct(g.all)} per year</b> across the years available (decade averages within ${g.spread.toFixed(1)} percentage points of each other).</p>`;
   return `<div class="card">
     <div class="charthead"><div><b>Total GDP, 1996–${LIVE ? LIVE.year : 2025}</b><div class="mini">Nominal, US$ trillions</div></div>
       <div class="seg"><button data-scale="lin" class="on">Linear</button><button data-scale="log">Log</button></div></div>
@@ -189,12 +182,14 @@ function initGdpChart(c) {
 // ---- All countries: the full-profile 10 plus a light, data-driven page for the rest ----
 window.ALL = WORLD.map(w => {
   const full = COUNTRIES.find(c => c.id === w.id);
-  if (full) { full.region = w.region; full.iso3 = w.iso3; return full; }
+  if (full) { full.region = w.region; full.iso3 = w.iso3; full.deep = true; return full; }
   const l = (window.LIVE && LIVE.countries[w.id]) || { stats: {} };
+  const p = (window.LITE && LITE[w.id]) || null;
   return {
-    id: w.id, iso3: w.iso3, name: w.name, code: w.code, region: w.region, light: true,
+    id: w.id, iso3: w.iso3, name: w.name, code: w.code, region: w.region, light: !p, deep: false,
     stats: l.stats, growth: l.growth || [], gdpHist: l.gdpHist, growthHist: l.growthHist, news: [],
-    summary: `${w.name} is in ${w.region}. This page shows live macro data from the IMF, current headlines and prediction markets. A full political and economic profile (parties, risks, strengths) has not been written yet.`
+    ...(p || {}),
+    summary: p ? p.summary : `${w.name} is in ${w.region}. This page shows live macro data from the IMF, current headlines and prediction markets.`
   };
 });
 const byId = id => ALL.find(c => c.id === id);

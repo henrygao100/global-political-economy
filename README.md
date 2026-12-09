@@ -8,4 +8,4 @@ Static site tracking markets, commodities, conflict, trade tensions and country 
 - `scripts/` – `node scripts/fetch-imf.mjs`, `node scripts/fetch-markets.mjs`
 - `.github/workflows/refresh-data.yml` – refreshes the two data files each weekday
 
-Notes: risk scores are an illustrative editorial index. Market data uses an unofficial Yahoo endpoint (prototype only). News items marked "sample" are placeholders.
+Notes: GDP are an illustrative editorial index. Market data uses an unofficial Yahoo endpoint (prototype only). News items marked "sample" are placeholders.
