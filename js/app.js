@@ -61,7 +61,7 @@ function topbar(active) {
   return `<header class="topbar"><div class="wrap bar">
     <a class="brand" href="index.html"><span class="logo">◈</span> Global Political Economy</a>
     <nav><a href="index.html" class="${active === "home" ? "on" : ""}">Markets</a>
-    <a href="index.html#conflict">Conflict</a><a href="index.html#news">News</a><a href="index.html#countries">Countries</a></nav>
+    <a href="index.html#conflict">Conflict</a><a href="index.html#news">News</a><a href="index.html#regions">Regions</a></nav>
     <input id="search" type="search" placeholder="Search countries…" autocomplete="off" aria-label="Search countries">
     <div id="results" class="results" hidden></div></div></header>`;
 }
@@ -69,7 +69,7 @@ function wireSearch() {
   const inp = $("#search"), box = $("#results");
   inp.addEventListener("input", () => {
     const q = inp.value.trim().toLowerCase();
-    const hits = q ? COUNTRIES.filter(c => c.name.toLowerCase().includes(q) || c.region.toLowerCase().includes(q)) : [];
+    const hits = q ? ALL.filter(c => c.name.toLowerCase().includes(q) || c.region.toLowerCase().includes(q)).slice(0, 12) : [];
     box.hidden = !q;
     box.innerHTML = hits.length ? hits.map(c => `<a href="country.html?c=${c.id}"><b>${esc(c.code)}</b> ${esc(c.name)}<span>${esc(c.region)}</span></a>`).join("") : `<div class="none">No match</div>`;
   });
@@ -184,4 +184,73 @@ function initGdpChart(c) {
     document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
     drawGdpChart(c, b.dataset.scale);
   }));
+}
+
+// ---- All countries: the full-profile 10 plus a light, data-driven page for the rest ----
+window.ALL = WORLD.map(w => {
+  const full = COUNTRIES.find(c => c.id === w.id);
+  if (full) { full.region = w.region; full.iso3 = w.iso3; return full; }
+  const l = (window.LIVE && LIVE.countries[w.id]) || { stats: {} };
+  return {
+    id: w.id, iso3: w.iso3, name: w.name, code: w.code, region: w.region, light: true,
+    stats: l.stats, growth: l.growth || [], gdpHist: l.gdpHist, growthHist: l.growthHist, news: [],
+    summary: `${w.name} is in ${w.region}. This page shows live macro data from the IMF, current headlines and prediction markets. A full political and economic profile (parties, risks, strengths) has not been written yet.`
+  };
+});
+const byId = id => ALL.find(c => c.id === id);
+// stat value or an em dash when the indicator isn't available
+const statVal = (c, d) => (c.stats[d.k] == null ? "—" : d.fmt(c.stats[d.k]));
+
+// ---- Party support ----
+const PALETTE = ["#4c9aff", "#ff5a5f", "#1fd17a", "#f5b83d", "#a78bfa", "#2dd4bf", "#f472b6"];
+function supportHTML(c) {
+  const s = window.SUPPORT && SUPPORT[c.id]; if (!s) return "";
+  if (s.none) return `<h3>Party support</h3><div class="card"><p class="mini" style="font-size:14px;margin:0">${esc(s.none)}</p></div>`;
+  const shown = s.parties.reduce((a, p) => a + p[1], 0), other = Math.max(0, 100 - shown);
+  const segs = s.parties.map((p, i) => ({ n: p[0], v: p[1], col: PALETTE[i % PALETTE.length] }));
+  if (other >= 0.5) segs.push({ n: "Other / not shown", v: +other.toFixed(1), col: "var(--line)" });
+  return `<h3>Approximate party support</h3>
+  <div class="card">
+    <div class="stack" role="img" aria-label="Party support">${segs.map(x => `<div style="width:${x.v}%;background:${x.col}" title="${esc(x.n)} ${x.v}%"></div>`).join("")}</div>
+    <div class="legend">${segs.map(x => `<div><span class="sw" style="background:${x.col}"></span>${esc(x.n)}<b>${x.v}%</b></div>`).join("")}</div>
+    <p class="note" style="margin:10px 0 0">${esc(s.basis)}</p>
+  </div>`;
+}
+
+// ---- Prediction markets (Polymarket via the Worker) ----
+const fmtVol = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "K" : "$" + v;
+const fmtEnd = iso => new Date(iso).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+function predCard(e) {
+  return `<div class="pmcard"><div class="pmhead"><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a>
+    <span class="mini">${fmtVol(e.volume)} traded · resolves ${fmtEnd(e.end)}</span></div>
+    ${e.outcomes.slice(0, 4).map(o => `<div class="pmrow"><span class="pmlab">${esc(o.label)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(o.p * 100)}%;background:var(--blue)"></div></div><b>${(o.p * 100).toFixed(o.p < 0.1 ? 1 : 0)}%</b></div>`).join("")}</div>`;
+}
+const PM_ALIAS = { usa: ["United States", "united states|u.s.|america"], uk: ["United Kingdom UK", "united kingdom|britain|british|u.k."], tur: ["Turkey", "turkey|türkiye|turkiye|turkish"], are: ["UAE", "uae|united arab emirates"], kor: ["South Korea", "korea"], cod: ["Congo", "congo"], cze: ["Czech", "czech"] };
+function pmTerms(c) {
+  const a = PM_ALIAS[c.id]; if (a) return a;
+  const base = c.name.replace(/^The /, "").toLowerCase();
+  return [c.name.replace(/^The /, ""), base];
+}
+const PM_TO = "2027-12-31";
+function eventsHTML(c) {
+  const ev = (window.EVENTS && EVENTS[c.id]) || [];
+  if (!ev.length) return "";
+  return `<div class="events">${ev.map((e, i) => `<div class="card evt"><div class="evwhen">${esc(e.when)}</div><b>${esc(e.t)}</b>
+    <div class="mini" style="font-size:14px;margin:2px 0 8px">${esc(e.d)}</div><div class="pm" id="pm${i}"><span class="mini">${window.API_BASE ? "Checking prediction markets…" : "Prediction-market feed not connected."}</span></div></div>`).join("")}</div>`;
+}
+async function loadEventOdds(c) {
+  const ev = (window.EVENTS && EVENTS[c.id]) || [];
+  await Promise.all(ev.map(async (e, i) => {
+    const box = $("#pm" + i); if (!box) return;
+    try {
+      const j = await api(`/predictions?q=${encodeURIComponent(e.q)}&must=${encodeURIComponent(e.must)}&n=1&from=2027-01-02&to=${PM_TO}`);
+      box.innerHTML = j.events.length ? predCard(j.events[0]) : `<span class="mini">No active prediction market found for this event.</span>`;
+    } catch { box.innerHTML = `<span class="mini">Prediction-market data unavailable right now.</span>`; }
+  }));
+}
+async function loadCountryMarkets(c) {
+  const box = $("#cmarkets"); if (!box) return;
+  const [q, must] = pmTerms(c);
+  const j = await api(`/predictions?q=${encodeURIComponent(q)}&must=${encodeURIComponent(must)}&n=6&to=${PM_TO}`);
+  box.innerHTML = j.events.length ? j.events.map(predCard).join("") : `<p class="mini" style="margin:0">No active prediction markets mention ${esc(c.name)} right now.</p>`;
 }

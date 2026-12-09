@@ -229,8 +229,8 @@ window.COUNTRIES = [
 ];
 
 window.STAT_DEFS = [
-  { k: "pop", label: "Population", unit: "M", fmt: v => v >= 1000 ? (v / 1000).toFixed(2) + " B" : v + " M" },
-  { k: "gdp", label: "GDP (nominal)", unit: "$T", fmt: v => "$" + v + " T" },
+  { k: "pop", label: "Population", unit: "M", fmt: v => v >= 1000 ? (v / 1000).toFixed(2) + " B" : (v >= 10 ? v.toFixed(1) : v.toFixed(2)) + " M" },
+  { k: "gdp", label: "GDP (nominal)", unit: "$T", fmt: v => v >= 1 ? "$" + v.toFixed(2) + " T" : "$" + (v * 1000).toFixed(v >= 0.1 ? 0 : 1) + " B" },
   { k: "gdppc", label: "GDP per capita", unit: "$", fmt: v => "$" + v.toLocaleString() },
   { k: "growth", label: "GDP growth", unit: "%", fmt: v => v + "%", goodHigh: true },
   { k: "inflation", label: "Inflation", unit: "%", fmt: v => v + "%", goodHigh: false },

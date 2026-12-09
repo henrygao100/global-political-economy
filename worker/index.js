@@ -1,9 +1,12 @@
- // Cloudflare Worker: live data API for the Global Political Economy site.
-//   GET /markets  -> quotes for indices, commodities, FX, rates (cached 60s)
-//   GET /news     -> recent headlines per tracked country (cached 1h)
-// The browser can't call Yahoo/Google News directly (no CORS), so this proxies and caches.
+// Cloudflare Worker: live data API for the Global Political Economy site.
+//   GET /markets                      quotes for indices, commodities, FX, rates      (cached 60s)
+//   GET /news                         headlines for the 10 full-profile countries      (cached 1h)
+//   GET /news?id=<id>&name=<Country>  headlines for any single country                 (cached 1h)
+//   GET /predictions?q=&must=&n=&to=  prediction-market odds from Polymarket           (cached 60s)
+// Browsers can't call these upstream sources directly (no CORS), so this proxies and caches.
 
-const MARKET_TTL = 60, NEWS_TTL = 3600;
+const MARKET_TTL = 60, NEWS_TTL = 3600, PRED_TTL = 60;
+const CACHE_VERSION = "v4";
 
 const GROUPS = {
   "Equity indices": [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^GDAXI", "DAX"], ["^FCHI", "CAC 40"], ["^N225", "Nikkei 225"], ["000001.SS", "Shanghai Comp."], ["^NSEI", "Nifty 50"], ["^BVSP", "Bovespa"]],
@@ -16,10 +19,15 @@ const COUNTRY_QUERIES = {
   china: "China", usa: "United States", russia: "Russia", japan: "Japan", france: "France",
   india: "India", uk: "United Kingdom", brazil: "Brazil", nigeria: "Nigeria", germany: "Germany"
 };
-const TOPICS = "(economy OR politics OR election OR sanctions OR trade OR conflict OR inflation)";
+const GUARDIAN = {
+  china: "world/china", usa: "us-news/us-politics", russia: "world/russia", japan: "world/japan", france: "world/france",
+  india: "world/india", uk: "politics", brazil: "world/brazil", nigeria: "world/nigeria", germany: "world/germany"
+};
+const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET", "Content-Type": "application/json; charset=utf-8" };
 
+// ---------- markets ----------
 async function quote(sym) {
   const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1mo&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0" } });
   if (!r.ok) throw new Error(`${sym}: HTTP ${r.status}`);
@@ -41,6 +49,7 @@ async function markets() {
   return { asof: new Date().toISOString(), groups };
 }
 
+// ---------- news ----------
 const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").trim();
 const tag = (x, t) => { const m = x.match(new RegExp("<" + t + "[^>]*>([^]*?)</" + t + ">")); return m ? decode(m[1]) : ""; };
 
@@ -53,33 +62,94 @@ function classify(title) {
   return "Economy";
 }
 
-async function countryNews(id, name) {
-  const q = encodeURIComponent(`${name} ${TOPICS} when:3d`);
-  const r = await fetch(`https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`, { headers: { "User-Agent": "Mozilla/5.0" } });
-  if (!r.ok) throw new Error(`news ${id}: HTTP ${r.status}`);
+async function rss(url) {
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+  if (!r.ok) throw new Error(url.split("/")[2] + " HTTP " + r.status);
   const xml = await r.text();
-  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 8).map(m => {
-    const it = m[1], source = tag(it, "source");
-    let head = tag(it, "title");
-    if (source && head.endsWith(" - " + source)) head = head.slice(0, -(source.length + 3));
-    return { head, url: tag(it, "link"), source, date: new Date(tag(it, "pubDate")).toISOString(), type: classify(head) };
-  });
+  return [...xml.matchAll(/<item>([^]*?)<\/item>/g)].map(m => m[1]);
+}
+
+// Bing wraps article links in a tracking redirect; the real URL is in the "url" parameter.
+function bingUrl(link) { try { return new URL(link).searchParams.get("url") || link; } catch { return link; } }
+
+async function fromBing(name) {
+  const items = await rss("https://www.bing.com/news/search?format=rss&q=" + encodeURIComponent(name + " economy politics"));
+  return items.map(it => ({ head: tag(it, "title"), url: bingUrl(tag(it, "link")), source: tag(it, "News:Source"), date: new Date(tag(it, "pubDate")) }));
+}
+async function fromGuardian(id) {
+  const items = await rss("https://www.theguardian.com/" + GUARDIAN[id] + "/rss");
+  return items.map(it => ({ head: tag(it, "title"), url: tag(it, "link"), source: "The Guardian", date: new Date(tag(it, "pubDate")) }));
+}
+
+async function countryNews(id, name) {
+  const sources = [fromBing(name)];
+  if (GUARDIAN[id]) sources.push(fromGuardian(id));
+  const results = await Promise.allSettled(sources);
+  const all = results.flatMap(r => (r.status === "fulfilled" ? r.value : []));
+  if (!all.length) throw new Error(results.map(r => r.reason && r.reason.message).join("; "));
+  const seen = new Set(), now = Date.now();
+  return all
+    .filter(n => n.head && n.url && !isNaN(n.date) && now - n.date < MAX_AGE_MS)
+    .sort((x, y) => y.date - x.date)
+    .filter(n => { const k = n.head.toLowerCase().slice(0, 60); return seen.has(k) ? false : (seen.add(k), true); })
+    .slice(0, 10)
+    .map(n => ({ head: n.head, url: n.url, source: n.source, date: n.date.toISOString(), type: classify(n.head) }));
 }
 
 async function news() {
-  const countries = {};
+  const countries = {}, errors = {};
   await Promise.all(Object.entries(COUNTRY_QUERIES).map(async ([id, name]) => {
-    try { countries[id] = await countryNews(id, name); } catch (e) { console.error(id, e.message); countries[id] = []; }
+    try { countries[id] = await countryNews(id, name); } catch (e) { errors[id] = e.message; countries[id] = []; }
   }));
-  return { asof: new Date().toISOString(), countries };
+  return { asof: new Date().toISOString(), countries, errors };
 }
 
+// ---------- prediction markets (Polymarket public search) ----------
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function toOutcomes(markets) {
+  const out = markets.filter(m => m.active && !m.closed).map(m => {
+    let prices = m.outcomePrices; if (typeof prices === "string") { try { prices = JSON.parse(prices); } catch { prices = []; } }
+    const p = parseFloat((prices || [])[0]);
+    return { label: (m.groupItemTitle || m.question || "").slice(0, 90), p: isNaN(p) ? null : p };
+  }).filter(o => o.p != null);
+  // Single yes/no market: label it clearly
+  if (out.length === 1) out[0].label = "Yes";
+  return out.sort((a, b) => b.p - a.p).slice(0, 5);
+}
+
+// q: search text. must: keyword groups separated by ";", alternatives within a group separated by "|".
+// Every group must appear in the event title or one of its market questions (e.g. "france|french;president").
+// n: how many events to return, ranked by trading volume. from/to: earliest/latest market end date (YYYY-MM-DD).
+async function predictions(q, must, n, to, from) {
+  const url = "https://gamma-api.polymarket.com/public-search?" + new URLSearchParams({ q, limit_per_type: "25", events_status: "active" });
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+  if (!r.ok) throw new Error("polymarket HTTP " + r.status);
+  const events = (await r.json()).events || [];
+  const groups = (must ? must.split(";") : []).filter(Boolean).map(g => new RegExp(g.split("|").map(esc).join("|"), "i"));
+  const now = Date.now(), limit = to ? Date.parse(to) : Infinity, floor = Math.max(now, from ? Date.parse(from) : 0);
+  const picked = events
+    .filter(e => e.active && !e.closed && e.endDate && Date.parse(e.endDate) > floor && Date.parse(e.endDate) <= limit)
+    .filter(e => { const text = e.title + " " + (e.markets || []).map(m => m.question || "").join(" "); return groups.every(g => g.test(text)); })
+    .map(e => ({ e, out: toOutcomes(e.markets || []) }))
+    .filter(x => x.out.length)
+    .sort((a, b) => (b.e.volume || 0) - (a.e.volume || 0))
+    .slice(0, n)
+    .map(({ e, out }) => ({ title: e.title, url: "https://polymarket.com/event/" + e.slug, volume: Math.round(e.volume || 0), end: e.endDate, outcomes: out }));
+  return { asof: new Date().toISOString(), source: "Polymarket", events: picked };
+}
+
+// ---------- plumbing ----------
 async function cached(request, ctx, ttl, produce) {
-  const cache = caches.default, key = new Request(new URL(request.url).origin + new URL(request.url).pathname);
+  const u = new URL(request.url), cache = caches.default;
+  const key = new Request(u.origin + "/" + CACHE_VERSION + u.pathname + u.search);
   const hit = await cache.match(key);
   if (hit) return new Response(hit.body, { headers: { ...CORS, "X-Cache": "HIT", "Cache-Control": `public, max-age=${ttl}` } });
-  const body = JSON.stringify(await produce());
-  const res = new Response(body, { headers: { ...CORS, "Cache-Control": `public, max-age=${ttl}` } });
+  const data = await produce();
+  // Don't cache an all-empty news result: it would stick for an hour.
+  const empty = (data.countries && Object.values(data.countries).every(a => !a.length)) || (data.items && !data.items.length);
+  if (empty) return new Response(JSON.stringify(data), { headers: { ...CORS, "Cache-Control": "no-store" } });
+  const res = new Response(JSON.stringify(data), { headers: { ...CORS, "Cache-Control": `public, max-age=${ttl}` } });
   ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
@@ -87,13 +157,23 @@ async function cached(request, ctx, ttl, produce) {
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
-    const { pathname } = new URL(request.url);
+    const u = new URL(request.url), p = u.searchParams;
     try {
-      if (pathname === "/markets") return await cached(request, ctx, MARKET_TTL, markets);
-      if (pathname === "/news") return await cached(request, ctx, NEWS_TTL, news);
+      if (u.pathname === "/markets") return await cached(request, ctx, MARKET_TTL, markets);
+      if (u.pathname === "/news") {
+        const name = (p.get("name") || "").slice(0, 60);
+        if (name) return await cached(request, ctx, NEWS_TTL, async () => ({ asof: new Date().toISOString(), items: await countryNews(p.get("id") || "", name) }));
+        return await cached(request, ctx, NEWS_TTL, news);
+      }
+      if (u.pathname === "/predictions") {
+        const q = (p.get("q") || "").slice(0, 100);
+        if (!q) return new Response(JSON.stringify({ error: "missing q" }), { status: 400, headers: CORS });
+        const n = Math.min(parseInt(p.get("n") || "1", 10) || 1, 10);
+        return await cached(request, ctx, PRED_TTL, () => predictions(q, (p.get("must") || "").slice(0, 100), n, p.get("to"), p.get("from")));
+      }
     } catch (e) {
       return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: CORS });
     }
-    return new Response(JSON.stringify({ endpoints: ["/markets", "/news"] }), { headers: CORS });
+    return new Response(JSON.stringify({ endpoints: ["/markets", "/news", "/news?id=&name=", "/predictions?q=&must=&n=&to="] }), { headers: CORS });
   }
 };

@@ -96,3 +96,19 @@ details .more{margin-top:8px;padding:10px 12px;background:var(--panel2);border-r
 #gdpsvg .dotc{fill:var(--green);stroke:var(--bg);stroke-width:2}
 .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;pointer-events:none;white-space:nowrap}
 
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--panel2)}
+.legend{display:grid;gap:4px 18px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:12px;font-size:14px}
+.legend div{display:flex;align-items:center;gap:8px}.legend b{margin-left:auto}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.events{display:grid;gap:12px}
+.evt .evwhen{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.4px}
+.pmcard{background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.pmcard:last-child{margin-bottom:0}
+.pmhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;font-size:14px;font-weight:600}
+.pmhead .mini{font-weight:400}
+.pmrow{display:grid;grid-template-columns:minmax(90px,170px) 1fr 44px;gap:8px;align-items:center;font-size:13px;margin-top:4px}
+.pmlab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{background:var(--panel);border:1px solid var(--line);color:var(--mute);padding:5px 12px;border-radius:16px;cursor:pointer;font:inherit;font-size:13px}
+.chips button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.lite{opacity:.95}.lite .score{font-size:22px}
