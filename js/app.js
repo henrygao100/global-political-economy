@@ -102,3 +102,86 @@ function conflictCard(x) {
   const chips = x.c.map(id => { const c = COUNTRIES.find(k => k.id === id); return c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)}</a>` : ""; }).join(" ");
   return `<div class="risk-item"><span class="tag ${sev[1]}">${sev[0]}</span><b>${esc(x.t)}</b><div class="mini" style="font-size:14px">${esc(x.d)}</div><div style="margin-top:4px">${chips}</div></div>`;
 }
+
+// ---- GDP history chart (nominal US$ trillions, IMF WEO) ----
+(function mergeHist() {
+  if (!window.LIVE || !window.COUNTRIES) return;
+  COUNTRIES.forEach(c => {
+    const l = LIVE.countries[c.id];
+    if (l && l.gdpHist) { c.gdpHist = l.gdpHist; c.growthHist = l.growthHist; }
+  });
+})();
+
+function avgGrowth(h, a, b) {
+  const v = []; for (let y = a; y <= b; y++) if (h[y] != null) v.push(h[y]);
+  return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null;
+}
+// Average real growth by decade. Reported only if decades differ substantially (>= 1.5 percentage points).
+function growthPeriods(c) {
+  const P = [[1996, 2005], [2006, 2015], [2016, 2025]];
+  const rows = P.map(([a, b]) => ({ a, b, v: avgGrowth(c.growthHist, a, b) }));
+  const all = avgGrowth(c.growthHist, 1996, 2025);
+  const vals = rows.map(r => r.v);
+  const spread = Math.max(...vals) - Math.min(...vals);
+  return { rows, all, spread, different: spread >= 1.5 };
+}
+function niceMax(v) {
+  const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+function gdpChartHTML(c) {
+  const g = growthPeriods(c);
+  const pct = v => (v >= 0 ? "+" : "") + v.toFixed(1) + "%";
+  const summary = g.different
+    ? `<p class="note"><b>Growth has changed a lot over time</b> (decade averages differ by ${g.spread.toFixed(1)} percentage points). Average real GDP growth:</p>
+       <div class="card scroll"><table><thead><tr><th>Period</th>${g.rows.map(r => `<th>${r.a}–${r.b}</th>`).join("")}<th>1996–2025</th></tr></thead>
+       <tbody><tr><td>Avg. real GDP growth / yr</td>${g.rows.map(r => `<td class="${r.v >= 0 ? "good" : "bad"}">${pct(r.v)}</td>`).join("")}<td><b>${pct(g.all)}</b></td></tr></tbody></table></div>`
+    : `<p class="note">Average real GDP growth has been fairly steady: <b>${pct(g.all)} per year</b> over 1996–2025 (decade averages within ${g.spread.toFixed(1)} percentage points of each other).</p>`;
+  return `<div class="card">
+    <div class="charthead"><div><b>Total GDP, 1996–${LIVE ? LIVE.year : 2025}</b><div class="mini">Nominal, US$ trillions</div></div>
+      <div class="seg"><button data-scale="lin" class="on">Linear</button><button data-scale="log">Log</button></div></div>
+    <div class="chartwrap"><svg id="gdpsvg" viewBox="0 0 900 340" role="img" aria-label="Total GDP since 1996"></svg><div id="gdptip" class="tip" hidden></div></div>
+    <p class="note" style="margin-bottom:0">Nominal GDP in US dollars moves with exchange rates, not just output, so devaluations (Russia 2014 and 2022, Nigeria 2023, Japan since 2012) show up as drops. IMF figures for the latest years may be estimates.</p>
+  </div>${summary}`;
+}
+function drawGdpChart(c, scale) {
+  const svg = $("#gdpsvg"), W = 900, H = 340, L = 56, R = 14, T = 14, B = 28;
+  const years = Object.keys(c.gdpHist).map(Number).sort((a, b) => a - b), vals = years.map(y => c.gdpHist[y]);
+  const log = scale === "log", maxV = niceMax(Math.max(...vals));
+  const minV = log ? Math.pow(10, Math.floor(Math.log10(Math.min(...vals)))) : 0;
+  const lo = log ? Math.log10(minV) : 0, hi = log ? Math.log10(maxV) : maxV;
+  const X = i => L + (i / (years.length - 1)) * (W - L - R);
+  const Y = v => T + (1 - ((log ? Math.log10(v) : v) - lo) / (hi - lo)) * (H - T - B);
+  let ticks = [];
+  if (log) for (let p = Math.log10(minV); p <= Math.log10(maxV) + 1e-9; p++) ticks.push(Math.pow(10, p));
+  else for (let i = 0; i <= 4; i++) ticks.push((maxV / 4) * i);
+  const fmt = v => v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1).replace(".0", "") : v.toFixed(2).replace(/0+$/, "");
+  const line = vals.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join(" ");
+  const base = Y(log ? minV : 0);
+  svg.innerHTML =
+    ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" class="gl"/><text x="${L - 8}" y="${Y(t) + 4}" text-anchor="end" class="ax">$${fmt(t)}T</text>`).join("") +
+    years.map((y, i) => y % 5 === 0 || i === years.length - 1 ? `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="ax">${y}</text>` : "").join("") +
+    `<path d="${line} L${X(years.length - 1)} ${base} L${X(0)} ${base} Z" class="area"/><path d="${line}" class="ln" vector-effect="non-scaling-stroke"/>` +
+    `<line id="gx" y1="${T}" y2="${H - B}" class="cross" hidden/><circle id="gc" r="4" class="dotc" hidden/>`;
+  const tip = $("#gdptip"), gx = $("#gx"), gc = $("#gc"), wrap = svg.parentElement;
+  svg.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(years.length - 1, Math.round(((px - L) / (W - L - R)) * (years.length - 1))));
+    const y = years[i], v = vals[i], gr = c.growthHist && c.growthHist[y];
+    gx.setAttribute("x1", X(i)); gx.setAttribute("x2", X(i)); gc.setAttribute("cx", X(i)); gc.setAttribute("cy", Y(v));
+    gx.removeAttribute("hidden"); gc.removeAttribute("hidden");
+    tip.hidden = false;
+    tip.innerHTML = `<b>${y}</b><br>GDP $${v >= 1 ? v.toFixed(2) : v.toFixed(3)}T${gr != null ? `<br>Real growth <span class="${gr >= 0 ? "good" : "bad"}">${gr >= 0 ? "+" : ""}${gr}%</span>` : ""}`;
+    const left = (X(i) / W) * wrap.clientWidth;
+    tip.style.left = Math.min(Math.max(left, 60), wrap.clientWidth - 60) + "px";
+  };
+  svg.onmouseleave = () => { tip.hidden = true; gx.setAttribute("hidden", ""); gc.setAttribute("hidden", ""); };
+}
+function initGdpChart(c) {
+  if (!c.gdpHist) return;
+  drawGdpChart(c, "lin");
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+    drawGdpChart(c, b.dataset.scale);
+  }));
+}

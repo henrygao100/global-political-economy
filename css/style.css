@@ -82,3 +82,17 @@ details.risk-item summary::-webkit-details-marker{display:none}
 details.risk-item summary::after{content:"▾";position:absolute;right:2px;top:0;color:var(--mute);transition:transform .15s}
 details.risk-item[open] summary::after{transform:rotate(180deg)}
 details .more{margin-top:8px;padding:10px 12px;background:var(--panel2);border-radius:8px;font-size:14px;line-height:1.6}
+.charthead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.seg button{background:var(--panel);border:0;color:var(--mute);padding:4px 12px;cursor:pointer;font:inherit;font-size:13px}
+.seg button.on{background:var(--text);color:var(--bg)}
+.chartwrap{position:relative;width:100%}
+#gdpsvg{width:100%;height:auto;display:block;overflow:visible}
+#gdpsvg .gl{stroke:var(--line);stroke-width:1}
+#gdpsvg .ax{fill:var(--mute);font-size:12px}
+#gdpsvg .ln{fill:none;stroke:var(--green);stroke-width:2.5;stroke-linejoin:round}
+#gdpsvg .area{fill:var(--green);opacity:.13}
+#gdpsvg .cross{stroke:var(--mute);stroke-dasharray:3 3}
+#gdpsvg .dotc{fill:var(--green);stroke:var(--bg);stroke-width:2}
+.tip{position:absolute;top:0;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;pointer-events:none;white-space:nowrap}
+

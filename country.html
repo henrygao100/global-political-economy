@@ -50,11 +50,8 @@ if (!c) {
       <div class="card scroll"><table><thead><tr><th>Indicator</th><th>Value</th></tr></thead><tbody>
         ${STAT_DEFS.map(d => `<tr><td>${d.label}</td><td>${d.fmt(c.stats[d.k])}</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="note">Macro figures: IMF WEO ${window.LIVE ? LIVE.year : "~2023"} (may be an estimate); other indicators approximate. GDP growth history:</p>
-      <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-        ${sparkline(g, 220, 60)}
-        <div class="mini">${GROWTH_YEARS.map((y, i) => `${y}: <b class="${g[i] >= 0 ? "good" : "bad"}">${g[i]}%</b>`).join(" · ")}</div>
-      </div>
+      <p class="note">Macro figures: IMF WEO ${window.LIVE ? LIVE.year : "~2023"} (may be an estimate); other indicators approximate.</p>
+      ${c.gdpHist ? gdpChartHTML(c) : `<div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${sparkline(g, 220, 60)}<div class="mini">${GROWTH_YEARS.map((y, i) => `${y}: <b class="${g[i] >= 0 ? "good" : "bad"}">${g[i]}%</b>`).join(" · ")}</div></div>`}
 
       <h2 id="events">Current events</h2>
       <div class="card" id="cnews">${c.news.map(n => newsCard(n)).join("")}</div>
@@ -88,6 +85,8 @@ if (!c) {
       </dl>
     </aside>
   </div>`;
+
+  initGdpChart(c);
 
   // Discussion (localStorage demo)
   const KEY = "pr-posts-" + c.id;
