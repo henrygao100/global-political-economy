@@ -99,7 +99,7 @@ if (!c) {
   // Live data: prediction-market odds every minute, headlines every hour
   poll(async () => { await loadEventOdds(c); await loadCountryMarkets(c); }, MARKET_MS);
   poll(async () => {
-    if (full) liveNews(await api("/news"));
+    if (c.deep) liveNews(await api("/news"));
     else c.news = (await api(`/news?id=${encodeURIComponent(c.iso3.toLowerCase())}&name=${encodeURIComponent(c.name)}`)).items;
     $("#cnews").innerHTML = c.news.length ? c.news.map(n => newsCard(n)).join("") : `<p class="mini" style="margin:0">No recent headlines found.</p>`;
   }, NEWS_MS);

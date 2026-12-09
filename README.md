@@ -1,6 +1,6 @@
 # Global Political Economy
 
-Static site tracking markets, commodities, conflict, trade tensions and country risk for 10 major countries.
+Static site tracking markets, commodities, conflict, trade tensions and GDP, politics and prediction markets for 173 countries.
 
 - `index.html` – macro home page; `country.html?c=<id>` – country article
 - `js/data.js` – country content; `js/conflicts.js` – hand-curated conflict tracker (review regularly)
