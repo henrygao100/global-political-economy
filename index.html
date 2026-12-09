@@ -72,17 +72,17 @@ function renderCards() {
   const rows = inRegion().sort((a, b) => (a.light - b.light) || ((b.stats.gdp || 0) - (a.stats.gdp || 0)));
   $("#cards").innerHTML = rows.map(c => {
     const g = c.growth, last = g.length ? g[g.length - 1] : null;
-    const spark = g.length >= 3 ? sparkline(g) : "<span></span>";
+    const flag = flagImg(c);
     if (c.light) return `<a class="card ccard lite" href="country.html?c=${c.id}">
       <div class="top"><span class="code">${esc(c.code)}</span><span class="mini">data only</span></div>
       <div><b>${esc(c.name)}</b><div class="mini">${esc(c.region)}</div></div>
-      <div class="top"><span class="score">${c.stats.gdp != null ? STAT_DEFS[1].fmt(c.stats.gdp) : "—"}</span>${spark}</div>
+      <div class="top"><span class="score">${c.stats.gdp != null ? STAT_DEFS[1].fmt(c.stats.gdp) : "—"}</span>${flag}</div>
       <div class="mini">GDP${last != null ? " · growth " + last + "%" : ""}${c.stats.inflation != null ? " · inflation " + c.stats.inflation + "%" : ""}</div></a>`;
     const s = composite(c), [lab, cls] = riskLabel(s);
     return `<a class="card ccard" href="country.html?c=${c.id}">
       <div class="top"><span class="code">${esc(c.code)}</span><span class="risk-pill ${cls}">${lab}</span></div>
       <div><b>${esc(c.name)}</b><div class="mini">${esc(c.region)}</div></div>
-      <div class="top"><span class="score">${s}</span>${spark}</div>
+      <div class="top"><span class="score">${s}</span>${flag}</div>
       <div class="mini">Risk index · GDP growth ${last}% · inflation ${c.stats.inflation}%</div></a>`;
   }).join("");
 }

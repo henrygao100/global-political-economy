@@ -254,3 +254,10 @@ async function loadCountryMarkets(c) {
   const j = await api(`/predictions?q=${encodeURIComponent(q)}&must=${encodeURIComponent(must)}&n=6&to=${PM_TO}`);
   box.innerHTML = j.events.length ? j.events.map(predCard).join("") : `<p class="mini" style="margin:0">No active prediction markets mention ${esc(c.name)} right now.</p>`;
 }
+
+// Country flag image (flagcdn.com). Emoji flags don't render on Windows, so use images.
+function flagImg(c) {
+  const iso = String(c.code || "").toLowerCase();
+  if (!iso) return "<span></span>";
+  return `<img class="flag" src="https://flagcdn.com/w80/${iso}.png" srcset="https://flagcdn.com/w160/${iso}.png 2x" width="40" alt="Flag of ${esc(c.name)}" loading="lazy" onerror="this.style.display='none'">`;
+}
