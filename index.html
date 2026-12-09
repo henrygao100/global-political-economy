@@ -1,20 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Global Political Economy</title>
+<title>Political Risk — Country stats, risk scores & news</title>
 <link rel="stylesheet" href="css/style.css"></head>
 <body>
-<div id="top"></div>
+<div id="top"></div>y
 <main class="wrap">
-  <h1>Global Political Economy</h1>
-  <p class="sub">The state of markets, commodities, conflict and trade, and how it hits 10 key countries. <span id="asof"></span></p>
-
-  <section id="markets"><h2>Financial markets &amp; commodities</h2><div id="mgrid" class="mgrid"></div></section>
-
-  <section id="conflict" style="margin-top:32px">
-    <h2>Conflict &amp; tension monitor</h2>
-    <p class="sub" id="creview"></p>
-    <div id="cols" class="cols3"></div>
-  </section>
+  <h1>Country risk markets</h1>
+  <p class="sub">Track political, economic, social and geopolitical risk across the world's major countries. Higher score = higher risk. Sparkline shows GDP growth, 2019–2023.</p>
+  <section id="cards" class="grid"></section>
 
   <div class="two">
     <section id="news">
@@ -28,36 +21,17 @@
     </aside>
   </div>
 
-  <section id="countries" style="margin-top:32px">
-    <h2>Country risk markets</h2>
-    <p class="sub">Higher score = higher risk. Sparkline: real GDP growth, IMF data.</p>
-    <div id="cards" class="grid"></div>
-  </section>
-
   <section id="compare" style="margin-top:32px">
     <h2>Compare countries</h2>
-    <p class="sub" id="cmpsub">Click a column header to sort.</p>
+    <p class="sub">Click a column header to sort.</p>
     <div class="card scroll"><table id="tbl"></table></div>
   </section>
 </main>
 <div id="foot"></div>
-<script src="js/config.js"></script><script src="js/data.js"></script><script src="js/live.js"></script><script src="js/markets.js"></script><script src="js/conflicts.js"></script><script src="js/app.js"></script>
+<script src="js/data.js"></script><script src="js/app.js"></script>
 <script>
 $("#top").outerHTML = topbar("home"); wireSearch();
 $("#foot").outerHTML = footer();
-
-// Markets
-function renderMarkets(live) {
-  if (!window.MARKETS) { $("#mgrid").innerHTML = `<div class="card mini">Market data not loaded.</div>`; return; }
-  $("#asof").innerHTML = (live ? `<span class="dot"></span>Live, updates every minute · ` : "Snapshot (live feed not connected) · ") + "markets as of " + new Date(MARKETS.asof).toLocaleTimeString() + ".";
-  $("#mgrid").innerHTML = Object.entries(MARKETS.groups).map(([g, items]) => `<div class="card"><h3>${esc(g)}</h3>${items.map(marketRow).join("")}</div>`).join("");
-}
-renderMarkets(false);
-poll(async () => { window.MARKETS = await api("/markets"); renderMarkets(true); }, MARKET_MS);
-
-// Conflict sections
-$("#creview").textContent = CONFLICTS_REVIEWED + ".";
-$("#cols").innerHTML = Object.values(CONFLICTS).map(s => `<div class="card"><h3>${esc(s.title)}</h3><p class="mini" style="margin-top:0">${esc(s.blurb)}</p>${[...s.items].sort((a, b) => b.sev - a.sev).map(conflictCard).join("")}</div>`).join("");
 
 // Country cards
 $("#cards").innerHTML = COUNTRIES.map(c => {
@@ -66,7 +40,7 @@ $("#cards").innerHTML = COUNTRIES.map(c => {
     <div class="top"><span class="code">${esc(c.code)}</span><span class="risk-pill ${cls}">${lab}</span></div>
     <div><b>${esc(c.name)}</b><div class="mini">${esc(c.region)}</div></div>
     <div class="top"><span class="score">${s}</span>${sparkline(g)}</div>
-    <div class="mini">GDP growth ${g[g.length - 1]}% · inflation ${c.stats.inflation}%</div></a>`;
+    <div class="mini">GDP growth ${g[g.length - 1]}% · risk index</div></a>`;
 }).join("");
 
 // Ranking
@@ -76,21 +50,17 @@ $("#rank").innerHTML = [...COUNTRIES].sort((a, b) => composite(b) - composite(a)
 }).join("");
 
 // News feed with type filter
-const TYPES = ["All", "Geopolitics", "Politics", "Economy", "Problem", "Breakthrough"];
+const all = COUNTRIES.flatMap(c => c.news.map(n => ({ n, c })));
+const types = ["All", ...new Set(all.map(x => x.n.type))];
 let cur = "All";
 function renderFeed() {
-  const all = COUNTRIES.flatMap(c => c.news.map(n => ({ n, c })))
-    .sort((a, b) => (b.n.date ? +new Date(b.n.date) : 0) - (a.n.date ? +new Date(a.n.date) : 0));
-  $("#filters").innerHTML = TYPES.map(t => `<button class="${t === cur ? "on" : ""}" data-t="${t}">${t}</button>`).join("")
-    + `<span class="mini" style="align-self:center;margin-left:auto">${window.NEWS_LIVE ? `<span class="dot"></span>Live headlines, refreshed hourly · updated ${new Date(NEWS_LIVE).toLocaleTimeString()}` : "Sample entries (live feed not connected)"}</span>`;
-  $("#feed").innerHTML = all.filter(x => cur === "All" || x.n.type === cur).slice(0, 40).map(x => newsCard(x.n, x.c)).join("") || `<p class="mini">Nothing in this category.</p>`;
+  $("#filters").innerHTML = types.map(t => `<button class="${t === cur ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
+  $("#feed").innerHTML = all.filter(x => cur === "All" || x.n.type === cur).map(x => newsCard(x.n, x.c)).join("");
 }
 $("#filters").addEventListener("click", e => { const t = e.target.dataset.t; if (t) { cur = t; renderFeed(); } });
 renderFeed();
-poll(async () => { liveNews(await api("/news")); renderFeed(); }, NEWS_MS);
 
 // Comparison table (sortable)
-if (window.LIVE) $("#cmpsub").textContent = `Click a column header to sort. IMF WEO data for ${LIVE.year}, fetched ${LIVE.asof}; birth rate, life expectancy, homicide and military figures are older approximations.`;
 let sortK = "gdp", dir = -1;
 function renderTable() {
   const rows = [...COUNTRIES].sort((a, b) => (sortK === "risk" ? composite(a) - composite(b) : a.stats[sortK] - b.stats[sortK]) * dir);

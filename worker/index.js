@@ -1,4 +1,4 @@
-// Cloudflare Worker: live data API for the Global Political Economy site.
+ // Cloudflare Worker: live data API for the Global Political Economy site.
 //   GET /markets  -> quotes for indices, commodities, FX, rates (cached 60s)
 //   GET /news     -> recent headlines per tracked country (cached 1h)
 // The browser can't call Yahoo/Google News directly (no CORS), so this proxies and caches.

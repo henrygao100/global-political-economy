@@ -75,3 +75,10 @@ form.compose button{justify-self:end;background:var(--green);color:#04130b;borde
 .statrow{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
 .big{font-size:26px;font-weight:700}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.3}}
+.strengths{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin-bottom:6px}
+.strengths .card{padding:12px}
+details.risk-item summary{cursor:pointer;list-style:none;position:relative;padding-right:22px}
+details.risk-item summary::-webkit-details-marker{display:none}
+details.risk-item summary::after{content:"▾";position:absolute;right:2px;top:0;color:var(--mute);transition:transform .15s}
+details.risk-item[open] summary::after{transform:rotate(180deg)}
+details .more{margin-top:8px;padding:10px 12px;background:var(--panel2);border-radius:8px;font-size:14px;line-height:1.6}

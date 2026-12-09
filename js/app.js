@@ -22,7 +22,7 @@ function newsCard(n, c) {
     <div class="news-meta"><span class="tag ${tag}">${esc(n.type)}</span>
       ${c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)} ${esc(c.name)}</a>` : ""}
       ${n.sample ? `<span class="sample" title="Placeholder until a live news feed is connected">sample</span>` : ""}</div>
-    <h4>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.head)}</a>` : esc(n.head)}</h4>
+    <h4><a href="${esc(n.url || "https://www.bing.com/news/search?q=" + encodeURIComponent(n.head))}" target="_blank" rel="noopener noreferrer">${esc(n.head)}</a></h4>
     ${n.sum ? `<p>${esc(n.sum)}</p>` : ""}
     ${n.source ? `<p class="mini">${esc(n.source)} · ${timeAgo(n.date)}</p>` : ""}</article>`;
 }

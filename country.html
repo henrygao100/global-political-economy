@@ -6,7 +6,7 @@
 <div id="top"></div>
 <main class="wrap" id="page"></main>
 <div id="foot"></div>
-<script src="js/config.js"></script><script src="js/data.js"></script><script src="js/live.js"></script><script src="js/conflicts.js"></script><script src="js/app.js"></script>
+<script src="js/config.js"></script><script src="js/data.js"></script><script src="js/profiles.js"></script><script src="js/live.js"></script><script src="js/conflicts.js"></script><script src="js/app.js"></script>
 <script>
 $("#top").outerHTML = topbar(""); wireSearch();
 $("#foot").outerHTML = footer();
@@ -32,11 +32,19 @@ if (!c) {
       <div class="toc"><b>Contents</b><a href="#politics">1. Political system</a><a href="#economy">2. Economy</a><a href="#risks">3. Key risks</a><a href="#stats">4. Statistics</a><a href="#events">5. Current events</a><a href="#conflict">6. Conflicts and trade tensions</a><a href="#discuss">7. Discussion</a></div>
 
       <h2 id="politics">Political system</h2><p>${esc(c.political)}</p>
+      ${c.parties ? `<h3>Major political parties</h3>
+      <p class="note">${esc(c.partiesNote)}</p>
+      <div class="card">${c.parties.map(p => `<div class="risk-item"><b>${esc(p.n)}</b> <span class="chip">${esc(p.s)}</span><div class="mini" style="font-size:14px;margin-top:4px">${esc(p.a)}</div></div>`).join("")}</div>
+      <p class="note">Party landscape compiled from background knowledge. Verify against current election results and polling.</p>` : ""}
+
       <h2 id="economy">Economy</h2><p>${esc(c.economy)}</p>
-      <p><b>Strengths:</b></p><ul class="plain">${c.strengths.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${c.companies ? `<h3>Economic strengths: companies and numbers</h3>
+      <div class="strengths">${c.companies.map(x => `<div class="card"><b>${esc(x.n)}</b><div class="mini" style="font-size:14px;margin-top:4px">${esc(x.d)}</div></div>`).join("")}</div>
+      <p class="note">Figures are approximate (mostly 2023-2024). Verify against company filings and official statistics.</p>` : `<ul class="plain">${c.strengths.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`}
 
       <h2 id="risks">Key risks</h2>
-      <div>${c.risks.map(r => `<div class="risk-item"><span class="tag ${lvl[r.l][1]}">${lvl[r.l][0]}</span><b>${esc(r.t)}</b><div class="mini" style="font-size:14px">${esc(r.d)}</div></div>`).join("")}</div>
+      <p class="note">Click a risk for specifics and what to watch.</p>
+      <div>${c.risks.map(r => `<details class="risk-item"><summary><span class="tag ${lvl[r.l][1]}">${lvl[r.l][0]}</span><b>${esc(r.t)}</b><div class="mini" style="font-size:14px">${esc(r.d)}</div></summary>${r.more ? `<div class="more">${esc(r.more)}</div>` : ""}</details>`).join("")}</div>
 
       <h2 id="stats">Statistics</h2>
       <div class="card scroll"><table><thead><tr><th>Indicator</th><th>Value</th></tr></thead><tbody>
