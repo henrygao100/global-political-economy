@@ -6,7 +6,7 @@
 // Browsers can't call these upstream sources directly (no CORS), so this proxies and caches.
 
 const MARKET_TTL = 60, NEWS_TTL = 3600, PRED_TTL = 60;
-const CACHE_VERSION = "v18";
+const CACHE_VERSION = "v19";
 
 const GROUPS = {
   "Equity indices": [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^GDAXI", "DAX"], ["^FCHI", "CAC 40"], ["^N225", "Nikkei 225"], ["000001.SS", "Shanghai Comp."], ["^NSEI", "Nifty 50"], ["^BVSP", "Bovespa"]],
@@ -34,9 +34,11 @@ async function quote(sym) {
   if (!r.ok) throw new Error(`${sym}: HTTP ${r.status}`);
   const res = (await r.json()).chart.result[0];
   const closes = res.indicators.quote[0].close.filter(v => v != null);
-  // regularMarketPrice is the live price; closes[] is daily history for the sparkline
+  // regularMarketPrice is the live price; closes[] is daily history for the sparkline.
+  // Daily change compares the live price with the previous session's close (second-to-last daily candle).
+  // Do NOT use meta.chartPreviousClose: for a 1-month range it is the close from before the window, i.e. a month ago.
   const last = res.meta.regularMarketPrice ?? closes[closes.length - 1];
-  const prev = res.meta.chartPreviousClose ?? closes[closes.length - 2] ?? last;
+  const prev = closes.length >= 2 ? closes[closes.length - 2] : last;
   return { v: +last.toFixed(4), chg: +(((last - prev) / prev) * 100).toFixed(2), spark: [...closes.slice(0, -1), last].map(v => +v.toFixed(4)) };
 }
 
