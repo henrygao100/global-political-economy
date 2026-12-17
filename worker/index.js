@@ -6,7 +6,7 @@
 // Browsers can't call these upstream sources directly (no CORS), so this proxies and caches.
 
 const MARKET_TTL = 60, NEWS_TTL = 3600, PRED_TTL = 60;
-const CACHE_VERSION = "v15";
+const CACHE_VERSION = "v16";
 
 const GROUPS = {
   "Equity indices": [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^GDAXI", "DAX"], ["^FCHI", "CAC 40"], ["^N225", "Nikkei 225"], ["000001.SS", "Shanghai Comp."], ["^NSEI", "Nifty 50"], ["^BVSP", "Bovespa"]],
@@ -23,6 +23,7 @@ const GUARDIAN = {
   china: "world/china", usa: "us-news/us-politics", russia: "world/russia", japan: "world/japan", france: "world/france",
   india: "world/india", uk: "politics", brazil: "world/brazil", nigeria: "world/nigeria", germany: "world/germany"
 };
+const MAX_PER_SOURCE = 2;
 const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET", "Content-Type": "application/json; charset=utf-8" };
@@ -160,9 +161,12 @@ async function countryNews(id, name, env) {
     head: n.head, url: n.url, source: n.source, date: n.date.toISOString(),
     type: (ai && ai[i]) || classify(n.head)
   })).filter(i => i.type !== "Other").sort((x, y) => (x.date < y.date ? 1 : -1));
+  // No single outlet may supply more than MAX_PER_SOURCE headlines per country.
+  const perSource = {};
+  const diverse = items.filter(i => { const s = i.source || "?"; perSource[s] = (perSource[s] || 0) + 1; return perSource[s] <= MAX_PER_SOURCE; });
   // Keep the newest Progress stories even if they are older than other headlines.
-  const progress = items.filter(i => i.type === "Progress").slice(0, 6);
-  const rest = items.filter(i => i.type !== "Progress").slice(0, 14 - progress.length);
+  const progress = diverse.filter(i => i.type === "Progress").slice(0, 6);
+  const rest = diverse.filter(i => i.type !== "Progress").slice(0, 14 - progress.length);
   return [...progress, ...rest].sort((x, y) => (x.date < y.date ? 1 : -1));
 }
 
