@@ -6,7 +6,7 @@
 // Browsers can't call these upstream sources directly (no CORS), so this proxies and caches.
 
 const MARKET_TTL = 60, NEWS_TTL = 3600, PRED_TTL = 60;
-const CACHE_VERSION = "v13";
+const CACHE_VERSION = "v15";
 
 const GROUPS = {
   "Equity indices": [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^GDAXI", "DAX"], ["^FCHI", "CAC 40"], ["^N225", "Nikkei 225"], ["000001.SS", "Shanghai Comp."], ["^NSEI", "Nifty 50"], ["^BVSP", "Bovespa"]],
@@ -58,7 +58,7 @@ const tag = (x, t) => { const m = x.match(new RegExp("<" + t + "[^>]*>([^]*?)</"
 const RE_PEACE = /(peace (talks|deal|agreement|accord|plan|process)|ceasefire (deal|agreement|agreed|holds|talks)|truce|treaty|accord|reconciliation)/;
 const RE_GEO = /(war|attack|strike|missile|troops|military|sanction|tension|clash|invasion|ceasefire|nuclear|drone|airstrike|border)/;
 const RE_HEADWINDS = /(crisis|protest|crash|collapse|flood|famine|shortage|recession|default|unrest|killed|scandal|slump|layoffs|downgrade|plunge|deficit|strain|outbreak|drought|wildfire|inflation (surge|spike|jump)|debt (crisis|distress)|blackout|corruption|shutdown|cuts)/;
-const RE_PROGRESS = /(breakthrough|launch|discover|first-ever|innovation|milestone|approves|approval|agreement|inks|signs|recovery|expands|expansion|boost|surge in exports|development|infrastructure|investment|invest|investing|renewable|solar|wind (farm|power|energy)|clean energy|green hydrogen|hydropower|geothermal|vaccine|medicine|drug|treatment|cure|hospital|health|clinic|welfare|social (program|programme|housing)|poverty|education|school|pension|literacy|jobs|employment|trade deal|funding|grant|loan|upgrade|opens|opened|completes|completed|inaugurat|new (plant|factory|port|railway|rail|airport|bridge|road|metro|line)|growth|record (exports|harvest|growth|high))/;
+const RE_PROGRESS = /(breakthrough|cure|vaccine|vaccination|new treatment|clinical trial|eradicat|malaria|tuberculosis|hiv|cancer drug|poverty|hunger|malnutrition|literacy|education access|clean water|sanitation|affordable housing|electricity access|renewable|solar|wind (farm|power|energy)|clean energy|green hydrogen|emissions (fall|cut|drop)|carbon (fall|cut|drop)|reforestation|biodiversity|recycling|first-ever|milestone|inaugurat)/;
 function classify(title) {
   const t = title.toLowerCase();
   if (RE_PEACE.test(t)) return "Progress";
@@ -78,11 +78,11 @@ const aiStats = { ok: 0, total: 0 };
 async function aiBatch(env, titles) {
   const list = titles.map((t, i) => (i + 1) + ". " + t.slice(0, 160)).join("\n");
   const prompt = "Classify each news headline into one category:\n" +
-    "Progress: positive developments such as economic or infrastructure development, new investment or projects, medicine and health advances, welfare and education gains, renewable energy, peace talks and agreements, trade deals, tech or science achievements.\n" +
+    "Progress: real headway or a breakthrough by governments, companies, researchers or individuals on a widely agreed-upon social, economic or environmental problem, such as disease and medicine, poverty and hunger, education and literacy, clean water and sanitation, housing, access to electricity, climate and clean energy, pollution and biodiversity, or ending a conflict. Routine business deals, stock moves, trade disputes and partisan politics are NOT Progress.\n" +
     "Headwinds: problems such as crises, recessions, shortages, unrest, disasters, scandals, layoffs, debt, outbreaks, downgrades.\n" +
     "Geopolitics: war, military action, sanctions, security tension.\n" +
     "Politics: elections, governments, courts, legislation.\n" +
-    "Economy: markets, prices, central banks, data and neutral business news.\n" +
+    "Economy: markets, prices, central banks, data releases, company deals and neutral business news.\n" +
     "Other: culture, film, music, sport, lifestyle, obituaries, reviews, travel, personal stories, anything not about politics or the economy.\n" +
     "Reply with only lines like '1. Progress', one per headline.\n\nHeadlines:\n" + list;
   const out = await env.AI.run(AI_MODEL, { messages: [{ role: "user", content: prompt }], max_tokens: 20 + titles.length * 7, temperature: 0 });
@@ -123,11 +123,14 @@ function bingUrl(link) { try { return new URL(link).searchParams.get("url") || l
 
 // One broad search plus four targeted "good news" searches. Plain phrasing works far better with Bing than long OR chains.
 const BING_GENERAL = "economy politics";
+// Short, natural phrases return far more results than long keyword strings. The AI filters for genuine problem-solving.
 const BING_PROGRESS = [
-  "announces new investment infrastructure project",
-  "renewable energy solar wind project",
-  "health hospital vaccine medicine",
-  "signs agreement trade deal peace talks"
+  "health vaccine",
+  "poverty education",
+  "renewable energy",
+  "climate emissions",
+  "infrastructure project",
+  "peace talks"
 ];
 async function fromBing(name, topics, fromProgress) {
   const items = await rss("https://www.bing.com/news/search?format=rss&q=" + encodeURIComponent(name + " " + topics));
