@@ -9,10 +9,13 @@ function sparkline(vals, w = 120, h = 36) {
   const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
   return `<svg class="spark ${up ? "up" : "down"}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
+// Display names for categories. The stored category names (used by the Worker's AI) stay the same.
+const TYPE_LABEL = { Politics: "Domestic Politics", Geopolitics: "International Affairs" };
+const typeLabel = t => TYPE_LABEL[t] || t;
 function newsCard(n, c) {
   const tag = { Headwinds: "t-red", Progress: "t-green", Politics: "t-blue", Economy: "t-amber", Geopolitics: "t-purple" }[n.type] || "t-blue";
   return `<article class="news-item">
-    <div class="news-meta"><span class="tag ${tag}">${esc(n.type)}</span>
+    <div class="news-meta"><span class="tag ${tag}">${esc(typeLabel(n.type))}</span>
       ${c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)} ${esc(c.name)}</a>` : ""}
       ${n.imp >= 4 ? `<span class="badge hot" title="Rated high importance">Major</span>` : ""}${n.cov >= 3 ? `<span class="badge" title="Distinct outlets covering a similar story">${n.cov} outlets</span>` : ""}
       ${n.sample ? `<span class="sample" title="Placeholder until a live news feed is connected">sample</span>` : ""}</div>
