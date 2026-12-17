@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conflict — Global Political Economy</title>
+<link rel="stylesheet" href="css/style.css?v=20261217l"></head>
+<body>
+<div id="top"></div>
+<main class="wrap" id="page"></main>
+<div id="foot"></div>
+<script src="js/config.js?v=20261217l"></script><script src="js/world.js?v=20261217l"></script><script src="js/data.js?v=20261217l"></script><script src="js/live.js?v=20261217l"></script><script src="js/markets.js?v=20261217l"></script><script src="js/conflicts.js?v=20261217l"></script><script src="js/conflict-details.js?v=20261217l"></script><script src="js/app.js?v=20261217l"></script>
+<script>
+$("#top").outerHTML = topbar(""); wireSearch();
+$("#foot").outerHTML = footer();
+
+const id = new URLSearchParams(location.search).get("id");
+const sections = Object.values(CONFLICTS);
+const item = sections.flatMap(s => s.items).find(i => i.id === id);
+const det = item && CONFLICT_DETAILS[id];
+
+// Time since a YYYY-MM-DD date, e.g. "3 years, 8 months"
+function since(dateStr) {
+  const a = new Date(dateStr), b = new Date();
+  let months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+  if (b.getDate() < a.getDate()) months--;
+  const y = Math.floor(months / 12), m = months % 12;
+  return [y ? y + (y === 1 ? " year" : " years") : "", m ? m + (m === 1 ? " month" : " months") : ""].filter(Boolean).join(", ") || "under a month";
+}
+const list = (arr, cls) => arr && arr.length ? `<ul class="${cls || "plain"}">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+
+if (!item) {
+  $("#page").innerHTML = `<h1>Conflict not found</h1><p><a href="index.html#conflict">Back to the conflict monitor</a></p>`;
+} else {
+  document.title = item.t + " — Global Political Economy";
+  const sev = ["", ["Watch", "t-blue"], ["Serious", "t-amber"], ["Severe", "t-red"]][item.sev];
+  const chips = item.c.map(cid => { const c = byId(cid); return c ? `<a class="chip" href="country.html?c=${c.id}">${flagImg(c).replace('width="40"', 'width="18"')} ${esc(c.name)}</a>` : ""; }).join(" ");
+  const others = sections.flatMap(s => s.items).filter(i => i.id !== id && CONFLICT_DETAILS[i.id]);
+
+  if (!det) {
+    $("#page").innerHTML = `
+    <div class="crumbs"><a href="index.html">Home</a> › <a href="index.html#conflict">Conflict monitor</a> › ${esc(item.t)}</div>
+    <h1>${esc(item.t)}</h1>
+    <p class="sub"><span class="tag ${sev[1]}">${sev[0]}</span></p>
+    <p class="lead">${esc(item.d)}</p>
+    <p class="note">A detailed write-up for this item has not been written yet.</p>
+    <div style="margin:12px 0">${chips}</div>`;
+  } else {
+    // IMF economic snapshot for the countries named in the write-up
+    const econRows = (det.econ || []).map(cid => {
+      const c = byId(cid), g = c && c.growthHist, gd = c && c.gdpHist; if (!g || !gd) return null;
+      const years = Object.keys(g).map(Number).sort((x, y) => x - y), last = years[years.length - 1];
+      const base = det.since ? +det.since.slice(0, 4) - 1 : last - 5;      // last full year before the conflict
+      // Compound the IMF's real growth rates after the base year: real output now vs. just before
+      let idx = 1, n = 0;
+      for (let y = base + 1; y <= last; y++) if (g[y] != null) { idx *= 1 + g[y] / 100; n++; }
+      if (!n) return null;
+      const ch = (idx - 1) * 100;
+      return `<tr><td><a href="country.html?c=${c.id}">${esc(c.name)}</a></td><td>${base + 1}–${last}</td><td class="${ch >= 0 ? "good" : "bad"}"><b>${ch >= 0 ? "+" : ""}${ch.toFixed(0)}%</b></td><td>${gd[last] != null ? STAT_DEFS[1].fmt(gd[last]) : "—"}</td></tr>`;
+    }).filter(Boolean);
+
+    $("#page").innerHTML = `
+    <div class="crumbs"><a href="index.html">Home</a> › <a href="index.html#conflict">Conflict monitor</a> › ${esc(item.t)}</div>
+    <h1>${esc(item.t)}</h1>
+    <p class="sub"><span class="tag ${sev[1]}">${sev[0]}</span> ${esc(det.status || "")}${det.since ? ` · <b>Ongoing for ${since(det.since)}</b> (since ${new Date(det.since).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })})` : ""}</p>
+    <p class="lead">${esc(det.summary)}</p>
+    <p class="note">${esc(det.sinceNote || "")}</p>
+    <div style="margin:10px 0 4px">${chips}</div>
+    <div class="note" style="margin-top:10px"><b>How current is this?</b> ${esc(det.asof || "")}. Figures carry their source and date; where a total could not be verified the page says so. Check the sources below for newer reporting.</div>
+
+    <div class="article" style="grid-template-columns:1fr 300px">
+    <article>
+      <h2>Background</h2>
+      ${det.background.map(p => `<p>${esc(p)}</p>`).join("")}
+
+      ${det.timeline && det.timeline.length ? `<h2>Timeline</h2>
+      <div class="timeline">${det.timeline.map(([d, t]) => `<div class="tl"><span class="tld">${esc(d)}</span><span>${esc(t)}</span></div>`).join("")}</div>` : ""}
+
+      ${det.toll && det.toll.length ? `<h2>Human cost and key figures</h2>
+      <div class="tiles">${det.toll.map(([l, v, n]) => `<div class="card tile"><div class="mini">${esc(l)}</div><div class="big">${esc(v)}</div><div class="mini">${esc(n)}</div></div>`).join("")}</div>` : ""}
+
+      ${(det.damage && det.damage.length) || econRows.length ? `<h2>Economic and infrastructure damage</h2>
+      ${list(det.damage)}
+      ${econRows.length ? `<h3>Economy in numbers (IMF)</h3>
+      <div class="card scroll"><table><thead><tr><th>Country</th><th>Period</th><th>Real GDP change over the period</th><th>Latest nominal GDP</th></tr></thead><tbody>${econRows.join("")}</tbody></table></div>
+      <p class="note">Real GDP change compounds the IMF's annual real growth rates from the year after the conflict began (or the last five years, where there is no start date) and shows output relative to just before. IMF figures for war-hit countries are estimates and uncertain. Nominal US$ GDP also moves with exchange rates, so it can rise even while real output falls.</p>` : ""}` : ""}
+
+      <h2>Where it is heading</h2>
+      <p>${esc(det.outlook)}</p>
+      ${det.scenarios && det.scenarios.length ? `<div class="card"><b>Scenarios</b> <span class="note">(editorial judgment, not a forecast)</span>${det.scenarios.map(([l, t]) => `<div class="risk-item"><span class="chip">${esc(l)}</span> ${esc(t)}</div>`).join("")}</div>` : ""}
+
+      ${det.watch && det.watch.length ? `<h2>What to watch</h2>${list(det.watch)}` : ""}
+
+      ${det.pm ? `<h2>Prediction markets</h2><p class="note">Traders' current odds on related events, from <a href="https://polymarket.com" target="_blank" rel="noopener noreferrer">Polymarket</a>. Check the volume: thinly traded markets are unreliable.</p><div id="cpm"><span class="mini">${window.API_BASE ? "Loading…" : "Prediction-market feed not connected."}</span></div>` : ""}
+
+      <h2>Sources</h2>
+      ${det.sources && det.sources.length ? `<ul class="plain">${det.sources.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join("")}</ul>` : `<p class="note">No sources were reviewed for this entry. It is written from background knowledge and may be out of date; verify before relying on it.</p>`}
+    </article>
+    <aside class="card infobox">
+      <div class="mini" style="margin-bottom:8px">OTHER CONFLICTS</div>
+      ${others.map(o => `<div style="margin:6px 0"><a href="conflict.html?id=${o.id}">${esc(o.t)}</a></div>`).join("")}
+    </aside>
+    </div>`;
+
+    if (det.pm) poll(async () => {
+      const j = await api(`/predictions?q=${encodeURIComponent(det.pm.q)}&must=${encodeURIComponent(det.pm.must)}&n=4&to=2027-12-31`);
+      $("#cpm").innerHTML = j.events.length ? j.events.map(predCard).join("") : `<p class="mini" style="margin:0">No active prediction markets match this topic right now.</p>`;
+    }, MARKET_MS);
+  }
+}
+</script></body></html>

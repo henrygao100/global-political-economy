@@ -136,3 +136,10 @@ details .more{margin-top:8px;padding:10px 12px;background:var(--panel2);border-r
 .mkt.open .chev{transform:rotate(180deg)}
 .mktpanel{position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 14px 28px #0007;max-height:calc(100vh - 120px);overflow:auto;padding:14px 0 18px}
 @media(max-width:560px){.mkttoggle .lbl{display:none}.mktitems{gap:18px}}
+.more-link{font-size:13px;font-weight:600}
+.timeline{border-left:2px solid var(--line);margin:8px 0 0 6px;padding-left:16px}
+.tl{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:6px 0;font-size:14px}
+.tld{color:var(--blue);font-weight:700;font-size:13px}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.tile{padding:12px 14px}.tile .big{font-size:20px;margin:2px 0 4px}
+@media(max-width:600px){.tl{grid-template-columns:1fr;gap:2px}}

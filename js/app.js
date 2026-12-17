@@ -117,7 +117,8 @@ function marketRow(m) {
 function conflictCard(x) {
   const sev = ["", ["Watch", "t-blue"], ["Serious", "t-amber"], ["Severe", "t-red"]][x.sev];
   const chips = x.c.map(id => { const c = (window.ALL ? byId(id) : COUNTRIES.find(k => k.id === id)); return c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)}</a>` : ""; }).join(" ");
-  return `<div class="risk-item"><span class="tag ${sev[1]}">${sev[0]}</span><b>${esc(x.t)}</b><div class="mini" style="font-size:14px">${esc(x.d)}</div><div style="margin-top:4px">${chips}</div></div>`;
+  const has = window.CONFLICT_DETAILS && CONFLICT_DETAILS[x.id];
+  return `<div class="risk-item"><span class="tag ${sev[1]}">${sev[0]}</span><b>${has ? `<a href="conflict.html?id=${x.id}">${esc(x.t)}</a>` : esc(x.t)}</b><div class="mini" style="font-size:14px">${esc(x.d)}</div><div style="margin-top:4px">${chips}</div>${has ? `<div style="margin-top:6px"><a class="more-link" href="conflict.html?id=${x.id}">Full analysis: background, timeline, costs, outlook →</a></div>` : ""}</div>`;
 }
 
 // ---- GDP history chart (nominal US$ trillions, IMF WEO) ----

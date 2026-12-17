@@ -6,7 +6,9 @@ window.CONFLICTS = {
     title: "Physical conflict", blurb: "Armed conflicts, insurgencies and military flashpoints.",
     items: [
       { t: "Russia–Ukraine war", c: ["russia", "ukr", "blr", "pol", "usa", "uk", "france", "germany"], sev: 3, d: "The largest land war in Europe since 1945. Drives Western military aid, sanctions, energy-market shifts and NATO rearmament." },
-      { t: "Middle East regional conflict", c: ["isr", "irn", "yem", "lbn", "syr", "egy", "usa", "uk", "france"], sev: 3, d: "Gaza, Lebanon, Yemen/Red Sea shipping and Iran-linked tensions keep oil, shipping insurance and Western diplomacy under strain." },
+      { t: "US–Israel war with Iran", c: ["irn", "isr", "usa", "kwt", "omn"], sev: 3, d: "Began with US and Israeli strikes on 28 February 2026. A disputed ceasefire has not reopened Hormuz safely, and oil prices respond to every incident." },
+      { t: "Israel–Hezbollah war in Lebanon", c: ["lbn", "isr", "irn"], sev: 3, d: "Hezbollah joined the Iran war in March 2026; Israel has pushed deeper into southern Lebanon than at any time since 2000. Repeated ceasefires have had little effect." },
+      { t: "Gaza war and ceasefire", c: ["isr", "usa", "egy"], sev: 2, d: "A ceasefire since October 2025 freed the hostages, but Hamas has not disarmed, Israel holds about 60% of Gaza and reconstruction has not begun." },
       { t: "Taiwan Strait", c: ["china", "twn", "usa", "japan"], sev: 2, d: "Military exercises and gray-zone pressure around Taiwan. A crisis would hit semiconductors and global trade." },
       { t: "Sahel and Nigeria insecurity", c: ["nigeria", "mli", "bfa", "ner", "tcd", "france"], sev: 2, d: "Jihadist insurgency, banditry and coups across the Sahel; Boko Haram/ISWAP in northeast Nigeria; France's military withdrawal from the region." },
       { t: "India–Pakistan and India–China borders", c: ["india", "pak", "china"], sev: 2, d: "Nuclear-armed neighbors with unresolved disputes; periodic flare-ups in Kashmir and along the Himalayan border." },
@@ -44,3 +46,7 @@ window.CONFLICTS = {
     ]
   }
 };
+
+// Stable URL slug for each item (used by conflict.html)
+window.conflictSlug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+Object.values(window.CONFLICTS).forEach(s => s.items.forEach(item => { item.id = window.conflictSlug(item.t); }));
