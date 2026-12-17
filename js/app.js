@@ -14,10 +14,21 @@ function newsCard(n, c) {
   return `<article class="news-item">
     <div class="news-meta"><span class="tag ${tag}">${esc(n.type)}</span>
       ${c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)} ${esc(c.name)}</a>` : ""}
+      ${n.imp >= 4 ? `<span class="badge hot" title="Rated high importance">Major</span>` : ""}${n.cov >= 3 ? `<span class="badge" title="Distinct outlets covering a similar story">${n.cov} outlets</span>` : ""}
       ${n.sample ? `<span class="sample" title="Placeholder until a live news feed is connected">sample</span>` : ""}</div>
     <h4><a href="${esc(n.url || "https://www.bing.com/news/search?q=" + encodeURIComponent(n.head))}" target="_blank" rel="noopener noreferrer">${esc(n.head)}</a></h4>
     ${n.sum ? `<p>${esc(n.sum)}</p>` : ""}
     ${n.source ? `<p class="mini">${esc(n.source)} · ${timeAgo(n.date)}</p>` : ""}</article>`;
+}
+// Significance = importance (AI, 1-5) + how many outlets cover the story, minus an age penalty so old stories fade.
+function sigScore(n) {
+  const hrs = n.date ? (Date.now() - new Date(n.date)) / 3.6e6 : 96;
+  return (n.imp || 3) * 10 + Math.min(n.cov || 1, 6) * 4 - Math.min(hrs, 96) / 4;
+}
+// mode: "recent" or "significant". get() lets callers pass wrapped items such as {n, c}.
+function sortNews(list, mode, get = x => x) {
+  const t = x => (get(x).date ? +new Date(get(x).date) : 0);
+  return [...list].sort(mode === "significant" ? (x, y) => sigScore(get(y)) - sigScore(get(x)) : (x, y) => t(y) - t(x));
 }
 function timeAgo(iso) {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));

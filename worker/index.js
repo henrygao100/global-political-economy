@@ -6,7 +6,7 @@
 // Browsers can't call these upstream sources directly (no CORS), so this proxies and caches.
 
 const MARKET_TTL = 60, NEWS_TTL = 3600, PRED_TTL = 60;
-const CACHE_VERSION = "v16";
+const CACHE_VERSION = "v18";
 
 const GROUPS = {
   "Equity indices": [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^GDAXI", "DAX"], ["^FCHI", "CAC 40"], ["^N225", "Nikkei 225"], ["000001.SS", "Shanghai Comp."], ["^NSEI", "Nifty 50"], ["^BVSP", "Bovespa"]],
@@ -85,16 +85,17 @@ async function aiBatch(env, titles) {
     "Politics: elections, governments, courts, legislation.\n" +
     "Economy: markets, prices, central banks, data releases, company deals and neutral business news.\n" +
     "Other: culture, film, music, sport, lifestyle, obituaries, reviews, travel, personal stories, anything not about politics or the economy.\n" +
-    "Reply with only lines like '1. Progress', one per headline.\n\nHeadlines:\n" + list;
-  const out = await env.AI.run(AI_MODEL, { messages: [{ role: "user", content: prompt }], max_tokens: 20 + titles.length * 7, temperature: 0 });
+    "Also rate each headline's importance from 1 to 5: 5 = major national or global significance (big policy, war, crisis, landmark deal or discovery), 3 = notable, 1 = minor, local or niche.\n" +
+    "Reply with only lines like '1. Progress 4' (number, category, importance), one per headline.\n\nHeadlines:\n" + list;
+  const out = await env.AI.run(AI_MODEL, { messages: [{ role: "user", content: prompt }], max_tokens: 20 + titles.length * 9, temperature: 0 });
   // Models return either {response} or an OpenAI-style {choices:[{message:{content}}]}
   const text = typeof out === "string" ? out : (out && (out.response || (out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content))) || "";
   const res = new Array(titles.length).fill(null);
   for (const line of String(text).split("\n")) {
-    const m = line.match(/^\s*(\d+)\s*[.:)\-]\s*([A-Za-z]+)/);
+    const m = line.match(/^\s*(\d+)\s*[.:)\-]\s*([A-Za-z]+)[^0-9\n]*([1-5])?/);
     if (!m) continue;
     const i = parseInt(m[1], 10) - 1, cat = CATEGORIES.find(c => c.toLowerCase() === m[2].toLowerCase());
-    if (cat && i >= 0 && i < titles.length) res[i] = cat;
+    if (cat && i >= 0 && i < titles.length) res[i] = { cat, imp: m[3] ? parseInt(m[3], 10) : 3 };
   }
   return res;
 }
@@ -154,13 +155,25 @@ async function countryNews(id, name, env) {
   const byDate = (x, y) => y.date - x.date;
   // Candidate pool: newest general headlines plus the newest few from each targeted search.
   const candidates = [...generalItems.filter(ok).sort(byDate).slice(0, 14), ...progressSets.flatMap(s => s.filter(ok).sort(byDate).slice(0, 4))];
-  const seen = new Set();
-  const pool = candidates.filter(n => { const k = n.head.toLowerCase().slice(0, 60); return seen.has(k) ? false : (seen.add(k), true); });
+  // Group near-duplicate headlines (same story from several outlets) so each story appears once.
+  const toks = h => new Set(h.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(" ").filter(x => x.length > 3));
+  const sim = (x, y) => { let inter = 0; for (const t of x) if (y.has(t)) inter++; const uni = x.size + y.size - inter; return uni ? inter / uni : 0; };
+  const reps = [];
+  const pool = candidates.filter(n => { const t = toks(n.head); if (reps.some(r => sim(t, r) >= 0.5)) return false; reps.push(t); return true; });
   const ai = await aiClassify(env, pool.map(n => n.head));
-  const items = pool.map((n, i) => ({
-    head: n.head, url: n.url, source: n.source, date: n.date.toISOString(),
-    type: (ai && ai[i]) || classify(n.head)
-  })).filter(i => i.type !== "Other").sort((x, y) => (x.date < y.date ? 1 : -1));
+  // Coverage: number of distinct outlets with a similar headline (word overlap), a proxy for how big a story is.
+  const allToks = [...generalItems, ...progressSets.flat()].filter(ok).map(n => ({ s: n.source || "?", t: toks(n.head) }));
+  const coverage = h => {
+    const a = toks(h); if (!a.size) return 1;
+    const srcs = new Set();
+    for (const o of allToks) if (sim(a, o.t) >= 0.5) srcs.add(o.s);
+    return Math.max(1, srcs.size);
+  };
+  const items = pool.map((n, i) => {
+    const r = ai && ai[i];
+    return { head: n.head, url: n.url, source: n.source, date: n.date.toISOString(), type: (r && r.cat) || classify(n.head), imp: (r && r.imp) || 3, cov: coverage(n.head) };
+  }).filter(i => i.type !== "Other")
+  .sort((x, y) => (x.date < y.date ? 1 : -1));
   // No single outlet may supply more than MAX_PER_SOURCE headlines per country.
   const perSource = {};
   const diverse = items.filter(i => { const s = i.source || "?"; perSource[s] = (perSource[s] || 0) + 1; return perSource[s] <= MAX_PER_SOURCE; });

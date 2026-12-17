@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Country — Global Political Economy</title>
-<link rel="stylesheet" href="css/style.css?v=20261217f"></head>
+<link rel="stylesheet" href="css/style.css?v=20261217g"></head>
 <body>
 <div id="top"></div>
 <main class="wrap" id="page"></main>
 <div id="foot"></div>
-<script src="js/config.js?v=20261217f"></script><script src="js/world.js?v=20261217f"></script><script src="js/data.js?v=20261217f"></script><script src="js/profiles.js?v=20261217f"></script><script src="js/lite-americas.js?v=20261217f"></script><script src="js/lite-europe1.js?v=20261217f"></script><script src="js/lite-europe2.js?v=20261217f"></script><script src="js/lite-mena.js?v=20261217f"></script><script src="js/lite-ssa1.js?v=20261217f"></script><script src="js/lite-ssa2.js?v=20261217f"></script><script src="js/lite-asia.js?v=20261217f"></script><script src="js/lite.js?v=20261217f"></script><script src="js/live.js?v=20261217f"></script><script src="js/conflicts.js?v=20261217f"></script><script src="js/outlook.js?v=20261217f"></script><script src="js/app.js?v=20261217f"></script>
+<script src="js/config.js?v=20261217g"></script><script src="js/world.js?v=20261217g"></script><script src="js/data.js?v=20261217g"></script><script src="js/profiles.js?v=20261217g"></script><script src="js/lite-americas.js?v=20261217g"></script><script src="js/lite-europe1.js?v=20261217g"></script><script src="js/lite-europe2.js?v=20261217g"></script><script src="js/lite-mena.js?v=20261217g"></script><script src="js/lite-ssa1.js?v=20261217g"></script><script src="js/lite-ssa2.js?v=20261217g"></script><script src="js/lite-asia.js?v=20261217g"></script><script src="js/lite.js?v=20261217g"></script><script src="js/live.js?v=20261217g"></script><script src="js/conflicts.js?v=20261217g"></script><script src="js/outlook.js?v=20261217g"></script><script src="js/app.js?v=20261217g"></script>
 <script>
 $("#top").outerHTML = topbar(""); wireSearch();
 $("#foot").outerHTML = footer();
@@ -73,7 +73,8 @@ if (!c) {
       <div class="card" id="cmarkets"><span class="mini">${window.API_BASE ? "Loading…" : "Prediction-market feed not connected."}</span></div>
 
       <h2 id="events">Current events</h2>
-      <div class="card" id="cnews">${c.news.length ? c.news.map(n => newsCard(n)).join("") : `<p class="mini" style="margin:0">${window.API_BASE ? "Loading headlines…" : "News feed not connected."}</p>`}</div>
+      <div class="seg" id="cnsort" style="margin-bottom:10px;width:max-content"><button data-ns="recent" class="on">Newest</button><button data-ns="significant" title="Ranked by AI importance rating and how many outlets cover the story">Most significant</button></div>
+      <div class="card" id="cnews"></div>
 
       <h2 id="conflict">Conflicts and trade tensions</h2>
       <div class="card">${Object.values(CONFLICTS).flatMap(s => s.items.filter(x => x.c.includes(c.id)).map(conflictCard)).join("") || "<p class=mini style='margin:0'>None tracked for this country.</p>"}</div>
@@ -96,11 +97,24 @@ if (!c) {
 
   initGdpChart(c);
 
+  // Country headlines, sortable by recency or significance
+  let cnMode = "recent";
+  function renderCNews(loaded) {
+    $("#cnews").innerHTML = c.news.length ? sortNews(c.news, cnMode).map(n => newsCard(n)).join("")
+      : `<p class="mini" style="margin:0">${loaded ? "No recent headlines found." : window.API_BASE ? "Loading headlines…" : "News feed not connected."}</p>`;
+  }
+  $("#cnsort").addEventListener("click", e => {
+    const s = e.target.dataset.ns; if (!s) return; cnMode = s;
+    document.querySelectorAll("#cnsort button").forEach(b => b.classList.toggle("on", b.dataset.ns === s));
+    renderCNews(true);
+  });
+  renderCNews(false);
+
   // Live data: prediction-market odds every minute, headlines every hour
   poll(async () => { await loadEventOdds(c); await loadCountryMarkets(c); }, MARKET_MS);
   poll(async () => {
     await liveNews([c]);
-    $("#cnews").innerHTML = c.news.length ? c.news.map(n => newsCard(n)).join("") : `<p class="mini" style="margin:0">No recent headlines found.</p>`;
+    renderCNews(true);
   }, NEWS_MS);
 
   // Discussion (localStorage demo)

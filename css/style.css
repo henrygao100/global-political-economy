@@ -117,3 +117,4 @@ details .more{margin-top:8px;padding:10px 12px;background:var(--panel2);border-r
 .feedgrid .news-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .feedgrid .news-item:last-child{border:1px solid var(--line)}
 .feedgrid>p{grid-column:1/-1}
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--panel2);color:var(--mute)}.badge.hot{background:#ff5a5f26;color:var(--red)}
