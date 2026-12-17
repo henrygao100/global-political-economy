@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Global Political Economy</title>
-<link rel="stylesheet" href="css/style.css?v=20261217a"></head>
+<link rel="stylesheet" href="css/style.css?v=20261217b"></head>
 <body>
 <div id="top"></div>
 <main class="wrap">
@@ -16,17 +16,11 @@
     <div id="cols" class="cols3"></div>
   </section>
 
-  <div class="two">
-    <section id="news">
-      <h2>Current events feed</h2>
-      <div id="filters" class="filters"></div>
-      <div class="card" id="feed"></div>
-    </section>
-    <aside>
-      <h2>Largest economies</h2>
-      <div class="card"><div id="rank" class="bars"></div></div>
-    </aside>
-  </div>
+  <section id="news" style="margin-top:32px">
+    <h2>Current events feed</h2>
+    <div id="filters" class="filters"></div>
+    <div id="feed" class="feedgrid"></div>
+  </section>
 
   <section id="regions" style="margin-top:32px">
     <h2>Regions</h2>
@@ -43,7 +37,7 @@
   </section>
 </main>
 <div id="foot"></div>
-<script src="js/config.js?v=20261217a"></script><script src="js/world.js?v=20261217a"></script><script src="js/data.js?v=20261217a"></script><script src="js/live.js?v=20261217a"></script><script src="js/markets.js?v=20261217a"></script><script src="js/conflicts.js?v=20261217a"></script><script src="js/app.js?v=20261217a"></script>
+<script src="js/config.js?v=20261217b"></script><script src="js/world.js?v=20261217b"></script><script src="js/data.js?v=20261217b"></script><script src="js/live.js?v=20261217b"></script><script src="js/markets.js?v=20261217b"></script><script src="js/conflicts.js?v=20261217b"></script><script src="js/app.js?v=20261217b"></script>
 <script>
 $("#top").outerHTML = topbar("home"); wireSearch();
 $("#foot").outerHTML = footer();
@@ -110,13 +104,6 @@ $("#sorts").addEventListener("click", e => {
   dir = (k === sortK && sortIsCard()) ? -dir : -1; sortK = k;
   renderSorts(); renderCards(); renderTable();
 });
-// Largest economies (nominal GDP, IMF)
-const biggest = [...ALL].filter(c => c.stats.gdp != null).sort(byGdp).slice(0, 10);
-$("#rank").innerHTML = biggest.map(c => {
-  const w = Math.max(2, Math.round(c.stats.gdp / biggest[0].stats.gdp * 100));
-  return `<div class="bar-row" style="grid-template-columns:110px 1fr 64px"><a href="country.html?c=${c.id}">${esc(c.name)}</a><div class="bar-track"><div class="bar-fill" style="width:${w}%;background:var(--green)"></div></div><b>${STAT_DEFS[1].fmt(c.stats.gdp)}</b></div>`;
-}).join("");
-
 // News feed with type filter
 const TYPES = ["All", "Geopolitics", "Politics", "Economy", "Problem", "Breakthrough"];
 let cur = "All";
