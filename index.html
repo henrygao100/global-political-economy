@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Global Political Economy</title>
-<link rel="stylesheet" href="css/style.css?v=20261217g"></head>
+<link rel="stylesheet" href="css/style.css?v=20261217h"></head>
 <body>
 <div id="top"></div>
 <main class="wrap">
@@ -38,7 +38,7 @@
   </section>
 </main>
 <div id="foot"></div>
-<script src="js/config.js?v=20261217g"></script><script src="js/world.js?v=20261217g"></script><script src="js/data.js?v=20261217g"></script><script src="js/live.js?v=20261217g"></script><script src="js/markets.js?v=20261217g"></script><script src="js/conflicts.js?v=20261217g"></script><script src="js/app.js?v=20261217g"></script>
+<script src="js/config.js?v=20261217h"></script><script src="js/world.js?v=20261217h"></script><script src="js/data.js?v=20261217h"></script><script src="js/live.js?v=20261217h"></script><script src="js/markets.js?v=20261217h"></script><script src="js/conflicts.js?v=20261217h"></script><script src="js/app.js?v=20261217h"></script>
 <script>
 $("#top").outerHTML = topbar("home"); wireSearch();
 $("#foot").outerHTML = footer();
@@ -121,7 +121,10 @@ function diversify(list, max) {
   return list.filter(x => { const s = x.n.source || "?"; n[s] = (n[s] || 0) + 1; return n[s] <= max; });
 }
 function renderFeed() {
-  const all = sortNews(COUNTRIES.flatMap(c => c.news.map(n => ({ n, c }))), feedSort, x => x.n);
+  // The same story can be returned for two countries; show it once.
+  const seenHeads = new Set();
+  const all = sortNews(COUNTRIES.flatMap(c => c.news.map(n => ({ n, c }))), feedSort, x => x.n)
+    .filter(x => { const k = x.n.head.toLowerCase().slice(0, 70); return seenHeads.has(k) ? false : (seenHeads.add(k), true); });
   $("#filters").innerHTML = TYPES.map(t => `<button class="${t === cur ? "on" : ""}" data-t="${t}">${t}</button>`).join("")
     + `<span class="seg" style="margin-left:auto"><button data-ns="recent" class="${feedSort === "recent" ? "on" : ""}">Newest</button><button data-ns="significant" class="${feedSort === "significant" ? "on" : ""}" title="Ranked by AI importance rating and how many outlets cover the story">Most significant</button></span>`
     + `<span class="mini" style="align-self:center">${window.NEWS_LIVE ? `<span class="dot"></span>Live headlines, refreshed hourly · updated ${new Date(NEWS_LIVE).toLocaleTimeString()}` : "Sample entries (live feed not connected)"}</span>`;
