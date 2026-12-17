@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conflict — Global Political Economy</title>
-<link rel="stylesheet" href="css/style.css?v=20261217l"></head>
+<link rel="stylesheet" href="css/style.css?v=20261217m"></head>
 <body>
 <div id="top"></div>
 <main class="wrap" id="page"></main>
 <div id="foot"></div>
-<script src="js/config.js?v=20261217l"></script><script src="js/world.js?v=20261217l"></script><script src="js/data.js?v=20261217l"></script><script src="js/live.js?v=20261217l"></script><script src="js/markets.js?v=20261217l"></script><script src="js/conflicts.js?v=20261217l"></script><script src="js/conflict-details.js?v=20261217l"></script><script src="js/app.js?v=20261217l"></script>
+<script src="js/config.js?v=20261217m"></script><script src="js/world.js?v=20261217m"></script><script src="js/data.js?v=20261217m"></script><script src="js/live.js?v=20261217m"></script><script src="js/markets.js?v=20261217m"></script><script src="js/conflicts.js?v=20261217m"></script><script src="js/conflict-details.js?v=20261217m"></script><script src="js/app.js?v=20261217m"></script>
 <script>
 $("#top").outerHTML = topbar(""); wireSearch();
 $("#foot").outerHTML = footer();
@@ -31,7 +31,7 @@ if (!item) {
 } else {
   document.title = item.t + " — Global Political Economy";
   const sev = ["", ["Watch", "t-blue"], ["Serious", "t-amber"], ["Severe", "t-red"]][item.sev];
-  const chips = item.c.map(cid => { const c = byId(cid); return c ? `<a class="chip" href="country.html?c=${c.id}">${flagImg(c).replace('width="40"', 'width="18"')} ${esc(c.name)}</a>` : ""; }).join(" ");
+  const chips = item.c.map(cid => { const c = byId(cid); return c ? `<a class="cpill" href="country.html?c=${c.id}">${flagImg(c)}<span>${esc(c.name)}</span></a>` : ""; }).join("");
   const others = sections.flatMap(s => s.items).filter(i => i.id !== id && CONFLICT_DETAILS[i.id]);
 
   if (!det) {
@@ -41,7 +41,7 @@ if (!item) {
     <p class="sub"><span class="tag ${sev[1]}">${sev[0]}</span></p>
     <p class="lead">${esc(item.d)}</p>
     <p class="note">A detailed write-up for this item has not been written yet.</p>
-    <div style="margin:12px 0">${chips}</div>`;
+    <div class="mini" style="margin:14px 0 6px;letter-spacing:.5px">COUNTRIES INVOLVED</div><div class="cpills">${chips}</div>`;
   } else {
     // IMF economic snapshot for the countries named in the write-up
     const econRows = (det.econ || []).map(cid => {
@@ -62,7 +62,7 @@ if (!item) {
     <p class="sub"><span class="tag ${sev[1]}">${sev[0]}</span> ${esc(det.status || "")}${det.since ? ` · <b>Ongoing for ${since(det.since)}</b> (since ${new Date(det.since).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })})` : ""}</p>
     <p class="lead">${esc(det.summary)}</p>
     <p class="note">${esc(det.sinceNote || "")}</p>
-    <div style="margin:10px 0 4px">${chips}</div>
+    <div class="mini" style="margin:14px 0 6px;letter-spacing:.5px">COUNTRIES INVOLVED</div><div class="cpills">${chips}</div>
     <div class="note" style="margin-top:10px"><b>How current is this?</b> ${esc(det.asof || "")}. Figures carry their source and date; where a total could not be verified the page says so. Check the sources below for newer reporting.</div>
 
     <div class="article" style="grid-template-columns:1fr 300px">

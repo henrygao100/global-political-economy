@@ -143,3 +143,9 @@ details .more{margin-top:8px;padding:10px 12px;background:var(--panel2);border-r
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 .tile{padding:12px 14px}.tile .big{font-size:20px;margin:2px 0 4px}
 @media(max-width:600px){.tl{grid-template-columns:1fr;gap:2px}}
+
+/* Country pills (conflict pages) */
+.cpills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.cpill{display:inline-flex;align-items:center;gap:9px;padding:5px 14px 5px 7px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font-size:14px;font-weight:500;line-height:1;transition:border-color .15s,background .15s}
+.cpill:hover{border-color:var(--mute);background:var(--panel2);text-decoration:none}
+.cpill img.flag{width:24px;height:auto;max-height:18px;object-fit:cover;border-radius:4px;box-shadow:none;flex:none}
