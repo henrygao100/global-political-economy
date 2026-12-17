@@ -1,16 +1,24 @@
 // Editorial conflict tracker. Hand-curated; review and update regularly (see "reviewed").
-// c = ids of the 10 tracked countries involved. sev: 1 (watch) .. 3 (severe).
+// c = ids of the countries involved (any id from js/world.js, e.g. "sdn", "ukr", "china"). sev: 1 (watch) .. 3 (severe).
 window.CONFLICTS_REVIEWED = "Needs review: written from background knowledge, not live reporting";
 window.CONFLICTS = {
   physical: {
     title: "Physical conflict", blurb: "Armed conflicts, insurgencies and military flashpoints.",
     items: [
-      { t: "Russia–Ukraine war", c: ["russia", "usa", "uk", "france", "germany"], sev: 3, d: "The largest land war in Europe since 1945. Drives Western military aid, sanctions, energy-market shifts and NATO rearmament." },
-      { t: "Middle East regional conflict", c: ["usa", "uk", "france"], sev: 3, d: "Gaza, Lebanon, Yemen/Red Sea shipping and Iran-linked tensions keep oil, shipping insurance and Western diplomacy under strain." },
-      { t: "Taiwan Strait", c: ["china", "usa", "japan"], sev: 2, d: "Military exercises and gray-zone pressure around Taiwan. A crisis would hit semiconductors and global trade." },
-      { t: "Sahel and Nigeria insecurity", c: ["nigeria", "france"], sev: 2, d: "Jihadist insurgency, banditry and coups across the Sahel; Boko Haram/ISWAP in northeast Nigeria; France's military withdrawal from the region." },
-      { t: "India–Pakistan and India–China borders", c: ["india", "china"], sev: 2, d: "Nuclear-armed neighbors with unresolved disputes; periodic flare-ups in Kashmir and along the Himalayan border." },
-      { t: "Korean Peninsula", c: ["japan", "usa", "china", "russia"], sev: 1, d: "North Korean missile testing and deepening Russia–North Korea ties concern Japan and the US." }
+      { t: "Russia–Ukraine war", c: ["russia", "ukr", "blr", "pol", "usa", "uk", "france", "germany"], sev: 3, d: "The largest land war in Europe since 1945. Drives Western military aid, sanctions, energy-market shifts and NATO rearmament." },
+      { t: "Middle East regional conflict", c: ["isr", "irn", "yem", "lbn", "syr", "egy", "usa", "uk", "france"], sev: 3, d: "Gaza, Lebanon, Yemen/Red Sea shipping and Iran-linked tensions keep oil, shipping insurance and Western diplomacy under strain." },
+      { t: "Taiwan Strait", c: ["china", "twn", "usa", "japan"], sev: 2, d: "Military exercises and gray-zone pressure around Taiwan. A crisis would hit semiconductors and global trade." },
+      { t: "Sahel and Nigeria insecurity", c: ["nigeria", "mli", "bfa", "ner", "tcd", "france"], sev: 2, d: "Jihadist insurgency, banditry and coups across the Sahel; Boko Haram/ISWAP in northeast Nigeria; France's military withdrawal from the region." },
+      { t: "India–Pakistan and India–China borders", c: ["india", "pak", "china"], sev: 2, d: "Nuclear-armed neighbors with unresolved disputes; periodic flare-ups in Kashmir and along the Himalayan border." },
+      { t: "Sudan civil war", c: ["sdn", "ssd", "tcd", "egy", "eth"], sev: 3, d: "The army and the Rapid Support Forces have fought since April 2023, causing the world's largest displacement and hunger crisis. The RSF took El Fasher in late 2025. Outside backers are reported on both sides; refugees strain Chad, South Sudan and Egypt." },
+      { t: "Eastern DR Congo conflict", c: ["cod", "rwa", "bdi", "uga", "usa"], sev: 3, d: "The M23 rebel group, which Congo and UN experts say Rwanda backs, seized Goma and Bukavu in early 2025. US- and Qatar-brokered deals aim to end the fighting; the region holds much of the world's cobalt, copper and coltan." },
+      { t: "Myanmar civil war", c: ["mmr", "china", "tha", "india", "bgd"], sev: 2, d: "Since the 2021 coup the military has fought resistance forces and ethnic armies across much of the country. Rare-earth mining, scam compounds and refugee flows spill into China, Thailand, India and Bangladesh." },
+      { t: "Horn of Africa instability", c: ["eth", "eri", "som", "egy"], sev: 2, d: "Insurgency in Ethiopia's Amhara and Oromia regions, strained Ethiopia–Eritrea relations over Red Sea access, al-Shabaab's insurgency in Somalia, and the Nile dam dispute with Egypt." },
+      { t: "Haiti gang crisis", c: ["hti", "dom", "usa"], sev: 2, d: "Armed gangs control most of Port-au-Prince, with mass displacement and no elected officials. A UN-backed security force is deployed; the Dominican Republic has tightened its border." },
+      { t: "Pakistan–Afghanistan tensions", c: ["pak", "afg"], sev: 2, d: "Border clashes, Pakistani strikes and militant attacks linked to the Pakistani Taliban strain relations with the Taliban government in Kabul." },
+      { t: "Criminal violence in the Americas", c: ["mex", "ecu", "col", "ven", "hti"], sev: 2, d: "Cartels and gangs drive some of the world's highest homicide rates and are drawing US military and policy attention." },
+      { t: "Cabo Delgado insurgency", c: ["moz", "rwa"], sev: 1, d: "An Islamist insurgency in northern Mozambique threatens the large offshore LNG projects." },
+      { t: "Korean Peninsula", c: ["kor", "japan", "usa", "china", "russia"], sev: 1, d: "North Korean missile testing and deepening Russia–North Korea ties concern Japan and the US." }
     ]
   },
   nonviolent: {
@@ -20,6 +28,7 @@ window.CONFLICTS = {
       { t: "Cyber operations and espionage", c: ["china", "russia", "usa", "uk"], sev: 2, d: "State-linked intrusions into government and critical infrastructure; ransomware economy with ties to safe havens." },
       { t: "Disinformation and election interference", c: ["russia", "usa", "france", "germany", "brazil"], sev: 2, d: "Influence campaigns and platform manipulation around elections in Western democracies and Brazil." },
       { t: "Political polarization and protest", c: ["usa", "france", "brazil", "nigeria"], sev: 1, d: "Mass protests, contested institutions and strikes shape policy risk, even without violence." },
+      { t: "Contested elections and protest crackdowns", c: ["geo", "srb", "tza", "moz", "cmr", "ken", "bgd", "npl"], sev: 1, d: "Disputed votes and mass protests in 2024-25 led to deadly crackdowns or government changes in several countries." },
       { t: "Energy and resource leverage", c: ["russia", "germany", "china"], sev: 2, d: "Gas supply cutoffs and critical-mineral export curbs used as geopolitical tools." }
     ]
   },
@@ -30,6 +39,7 @@ window.CONFLICTS = {
       { t: "Intellectual property and tech transfer", c: ["china", "usa", "germany", "japan"], sev: 2, d: "Allegations of IP theft, forced technology transfer and industrial espionage; patent and trade-secret litigation." },
       { t: "EU–China EV and subsidy disputes", c: ["china", "germany", "france"], sev: 2, d: "EU tariffs on Chinese electric vehicles and probes into subsidies; Chinese retaliation targeting European goods." },
       { t: "Allied tariffs and trade-deal friction", c: ["usa", "uk", "japan", "germany", "france", "india", "brazil"], sev: 2, d: "Shifting US tariffs strain relations with allies and large emerging markets; WTO dispute system is largely sidelined." },
+      { t: "Critical minerals competition", c: ["cod", "china", "usa", "idn", "chl", "arg", "bol", "zwe", "gin"], sev: 2, d: "China dominates the refining of cobalt, lithium and rare earths. Producer states (DR Congo cobalt, Indonesia nickel with its raw-ore export ban, the lithium triangle) are using export curbs and new US and EU deals to gain leverage." },
       { t: "Carbon border and green-subsidy rivalry", c: ["usa", "germany", "france", "india", "china"], sev: 1, d: "EU carbon border tax, US clean-energy subsidies and Chinese overcapacity in solar and batteries." }
     ]
   }

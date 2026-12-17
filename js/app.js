@@ -92,7 +92,7 @@ function marketRow(m) {
 }
 function conflictCard(x) {
   const sev = ["", ["Watch", "t-blue"], ["Serious", "t-amber"], ["Severe", "t-red"]][x.sev];
-  const chips = x.c.map(id => { const c = COUNTRIES.find(k => k.id === id); return c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)}</a>` : ""; }).join(" ");
+  const chips = x.c.map(id => { const c = (window.ALL ? byId(id) : COUNTRIES.find(k => k.id === id)); return c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)}</a>` : ""; }).join(" ");
   return `<div class="risk-item"><span class="tag ${sev[1]}">${sev[0]}</span><b>${esc(x.t)}</b><div class="mini" style="font-size:14px">${esc(x.d)}</div><div style="margin-top:4px">${chips}</div></div>`;
 }
 

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Global Political Economy</title>
-<link rel="stylesheet" href="css/style.css?v=20261209b"></head>
+<link rel="stylesheet" href="css/style.css?v=20261217a"></head>
 <body>
 <div id="top"></div>
 <main class="wrap">
@@ -30,8 +30,9 @@
 
   <section id="regions" style="margin-top:32px">
     <h2>Regions</h2>
-    <p class="sub">Pick a region to browse its countries, ordered by GDP. Every country has a political and economic profile, live IMF data, headlines and prediction markets.</p>
+    <p class="sub">Pick a region to browse its countries. Every country has a political and economic profile, live IMF data, headlines and prediction markets.</p>
     <div id="chips" class="chips"></div>
+    <div id="sorts" class="chips sorts"></div>
     <div id="cards" class="grid"></div>
   </section>
 
@@ -42,7 +43,7 @@
   </section>
 </main>
 <div id="foot"></div>
-<script src="js/config.js?v=20261209b"></script><script src="js/world.js?v=20261209b"></script><script src="js/data.js?v=20261209b"></script><script src="js/live.js?v=20261209b"></script><script src="js/markets.js?v=20261209b"></script><script src="js/conflicts.js?v=20261209b"></script><script src="js/app.js?v=20261209b"></script>
+<script src="js/config.js?v=20261217a"></script><script src="js/world.js?v=20261217a"></script><script src="js/data.js?v=20261217a"></script><script src="js/live.js?v=20261217a"></script><script src="js/markets.js?v=20261217a"></script><script src="js/conflicts.js?v=20261217a"></script><script src="js/app.js?v=20261217a"></script>
 <script>
 $("#top").outerHTML = topbar("home"); wireSearch();
 $("#foot").outerHTML = footer();
@@ -65,23 +66,49 @@ const ALLTAB = "All";
 let region = ALLTAB;
 const inRegion = () => region === ALLTAB ? [...ALL] : ALL.filter(c => c.region === region);
 const byGdp = (a, b) => (b.stats.gdp || 0) - (a.stats.gdp || 0);
+// Sorting shared by the cards and the comparison table. Countries without a value always go last.
+const SORTS = [["gdp", "GDP"], ["growth", "GDP growth"], ["inflation", "Inflation"]];
+let sortK = "gdp", dir = -1;
+const sortIsCard = () => SORTS.some(x => x[0] === sortK);
+const cardKey = () => sortIsCard() ? sortK : "gdp";
+const metric = {
+  gdp: v => STAT_DEFS[1].fmt(v),
+  growth: v => (v >= 0 ? "+" : "") + v + "%",
+  inflation: v => v + "%"
+};
+function sortedBy(rows, key, d) {
+  return [...rows].sort((a, b) => { const x = a.stats[key], y = b.stats[key]; return x == null ? (y == null ? 0 : 1) : y == null ? -1 : (x - y) * d; });
+}
+function renderSorts() {
+  $("#sorts").innerHTML = '<span class="mini" style="align-self:center">Sort by</span>' + SORTS.map(([k, label]) => {
+    const on = sortIsCard() && k === sortK;
+    return `<button data-s="${k}" class="${on ? "on" : ""}">${label}${on ? (dir < 0 ? " ↓" : " ↑") : ""}</button>`;
+  }).join("");
+}
 function renderChips() {
   const count = r => r === ALLTAB ? ALL.length : ALL.filter(c => c.region === r).length;
   $("#chips").innerHTML = [ALLTAB, ...REGIONS].map(r => `<button data-r="${esc(r)}" class="${r === region ? "on" : ""}">${esc(r)} <span class="mini">${count(r)}</span></button>`).join("");
 }
 function renderCards() {
-  $("#cards").innerHTML = inRegion().sort(byGdp).map(c => {
-    const g = c.growth, last = g.length ? g[g.length - 1] : null, s = c.stats;
+  const key = cardKey(), d = sortIsCard() ? dir : -1;
+  $("#cards").innerHTML = sortedBy(inRegion(), key, d).map(c => {
+    const s = c.stats;
+    const bits = SORTS.filter(x => x[0] !== key).map(([k, label]) => s[k] != null ? label + " " + metric[k](s[k]) : null).filter(Boolean);
     return `<a class="card ccard" href="country.html?c=${c.id}">
       <div class="top"><span class="code">${esc(c.code)}</span>${flagImg(c)}</div>
       <div><b>${esc(c.name)}</b><div class="mini">${esc(c.region)}</div></div>
-      <div class="score">${s.gdp != null ? STAT_DEFS[1].fmt(s.gdp) : "—"}</div>
-      <div class="mini">GDP${last != null ? " · growth " + last + "%" : ""}${s.inflation != null ? " · inflation " + s.inflation + "%" : ""}</div></a>`;
+      <div class="score">${s[key] != null ? metric[key](s[key]) : "—"}</div>
+      <div class="mini">${SORTS.find(x => x[0] === key)[1]}${bits.length ? " · " + bits.join(" · ") : ""}</div></a>`;
   }).join("");
 }
 $("#chips").addEventListener("click", e => {
   const r = e.target.closest("button") && e.target.closest("button").dataset.r; if (!r) return;
   region = r; renderChips(); renderCards(); renderTable();
+});
+$("#sorts").addEventListener("click", e => {
+  const b = e.target.closest("button"), k = b && b.dataset.s; if (!k) return;
+  dir = (k === sortK && sortIsCard()) ? -dir : -1; sortK = k;
+  renderSorts(); renderCards(); renderTable();
 });
 // Largest economies (nominal GDP, IMF)
 const biggest = [...ALL].filter(c => c.stats.gdp != null).sort(byGdp).slice(0, 10);
@@ -105,12 +132,11 @@ renderFeed();
 poll(async () => { liveNews(await api("/news")); renderFeed(); }, NEWS_MS);
 
 // Comparison table (sortable)
-let sortK = "gdp", dir = -1;
 function renderTable() {
   const set = inRegion();
   const val = (c, k) => c.stats[k];
   // countries without a value always sort last
-  const rows = [...set].sort((a, b) => { const x = val(a, sortK), y = val(b, sortK); return x == null ? 1 : y == null ? -1 : (x - y) * dir; });
+  const rows = sortedBy(set, sortK, dir);
   const colour = (d, v) => {
     if (d.goodHigh === undefined || v == null) return "";
     const vals = set.map(c => c.stats[d.k]).filter(x => x != null).sort((a, b) => a - b), med = vals[Math.floor(vals.length / 2)];
@@ -122,7 +148,7 @@ function renderTable() {
 }
 $("#tbl").addEventListener("click", e => {
   const k = e.target.dataset.k; if (!k) return;
-  dir = k === sortK ? -dir : -1; sortK = k; renderTable();
+  dir = k === sortK ? -dir : -1; sortK = k; renderSorts(); renderCards(); renderTable();
 });
-renderChips(); renderCards(); renderTable();
+renderChips(); renderSorts(); renderCards(); renderTable();
 </script></body></html>
