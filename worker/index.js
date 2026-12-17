@@ -6,7 +6,7 @@
 // Browsers can't call these upstream sources directly (no CORS), so this proxies and caches.
 
 const MARKET_TTL = 60, NEWS_TTL = 3600, PRED_TTL = 60;
-const CACHE_VERSION = "v4";
+const CACHE_VERSION = "v5";
 
 const GROUPS = {
   "Equity indices": [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^GDAXI", "DAX"], ["^FCHI", "CAC 40"], ["^N225", "Nikkei 225"], ["000001.SS", "Shanghai Comp."], ["^NSEI", "Nifty 50"], ["^BVSP", "Bovespa"]],
@@ -56,8 +56,8 @@ const tag = (x, t) => { const m = x.match(new RegExp("<" + t + "[^>]*>([^]*?)</"
 function classify(title) {
   const t = title.toLowerCase();
   if (/(war|attack|strike|missile|troops|military|sanction|tension|clash|invasion|ceasefire|nuclear)/.test(t)) return "Geopolitics";
-  if (/(breakthrough|launch|discover|first-ever|innovation|wins|approves|milestone|surge in exports)/.test(t)) return "Breakthrough";
-  if (/(crisis|protest|crash|collapse|flood|famine|shortage|recession|default|unrest|killed|scandal|slump|layoffs)/.test(t)) return "Problem";
+  if (/(breakthrough|launch|discover|first-ever|innovation|wins|approves|milestone|agreement|inks|recovery|expands|boost|surge in exports)/.test(t)) return "Progress";
+  if (/(crisis|protest|crash|collapse|flood|famine|shortage|recession|default|unrest|killed|scandal|slump|layoffs|downgrade|plunge|deficit|strain)/.test(t)) return "Headwinds";
   if (/(election|vote|parliament|minister|president|coalition|government|court|law|bill)/.test(t)) return "Politics";
   return "Economy";
 }

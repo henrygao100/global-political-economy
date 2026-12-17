@@ -10,7 +10,7 @@ function sparkline(vals, w = 120, h = 36) {
   return `<svg class="spark ${up ? "up" : "down"}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 function newsCard(n, c) {
-  const tag = { Problem: "t-red", Breakthrough: "t-green", Politics: "t-blue", Economy: "t-amber", Geopolitics: "t-purple" }[n.type] || "t-blue";
+  const tag = { Headwinds: "t-red", Progress: "t-green", Politics: "t-blue", Economy: "t-amber", Geopolitics: "t-purple" }[n.type] || "t-blue";
   return `<article class="news-item">
     <div class="news-meta"><span class="tag ${tag}">${esc(n.type)}</span>
       ${c ? `<a class="chip" href="country.html?c=${c.id}">${esc(c.code)} ${esc(c.name)}</a>` : ""}

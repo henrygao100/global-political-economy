@@ -22,8 +22,8 @@ window.COUNTRIES = [
     ],
     strengths: ["Dominant manufacturing base", "Large domestic market", "Leadership in EVs, batteries and solar"],
     news: [
-      { type: "Problem", head: "Property sector slump continues to drag on household wealth", sum: "Housing prices and developer sales remain under pressure, a key constraint on consumer spending.", sample: true },
-      { type: "Breakthrough", head: "Chinese firms expand lead in EV and battery exports", sum: "Overseas EV sales keep rising, prompting tariff responses in several markets.", sample: true },
+      { type: "Headwinds", head: "Property sector slump continues to drag on household wealth", sum: "Housing prices and developer sales remain under pressure, a key constraint on consumer spending.", sample: true },
+      { type: "Progress", head: "Chinese firms expand lead in EV and battery exports", sum: "Overseas EV sales keep rising, prompting tariff responses in several markets.", sample: true },
       { type: "Geopolitics", head: "Diplomatic and military signaling around Taiwan and the South China Sea", sum: "Recurring exercises keep regional risk premiums elevated.", sample: true }
     ]
   },
@@ -44,7 +44,7 @@ window.COUNTRIES = [
     strengths: ["Deep capital markets and reserve currency", "Technology and AI leadership", "Energy self-sufficiency"],
     news: [
       { type: "Economy", head: "Debate over deficits, tariffs and interest rates shapes outlook", sum: "Markets weigh fiscal pressure against resilient consumer spending.", sample: true },
-      { type: "Breakthrough", head: "AI investment boom drives corporate capex and productivity hopes", sum: "Data-center and chip spending is a major growth driver.", sample: true },
+      { type: "Progress", head: "AI investment boom drives corporate capex and productivity hopes", sum: "Data-center and chip spending is a major growth driver.", sample: true },
       { type: "Politics", head: "Partisan standoffs continue over spending and immigration", sum: "Legislative gridlock keeps policy uncertainty elevated.", sample: true }
     ]
   },
@@ -66,7 +66,7 @@ window.COUNTRIES = [
     news: [
       { type: "Geopolitics", head: "War in Ukraine and sanctions regime continue to define outlook", sum: "Negotiations, front-line developments and sanctions changes drive risk assessments.", sample: true },
       { type: "Economy", head: "High interest rates and labor shortages strain civilian economy", sum: "Defense spending props up output while other sectors slow.", sample: true },
-      { type: "Problem", head: "Demographic decline deepens amid war losses and emigration", sum: "Population and workforce shrinkage is a long-term structural problem.", sample: true }
+      { type: "Headwinds", head: "Demographic decline deepens amid war losses and emigration", sum: "Population and workforce shrinkage is a long-term structural problem.", sample: true }
     ]
   },
   {
@@ -86,7 +86,7 @@ window.COUNTRIES = [
     strengths: ["Technology and manufacturing excellence", "Very low crime", "Strong institutions and US alliance"],
     news: [
       { type: "Economy", head: "Wage growth and Bank of Japan policy shifts watched closely", sum: "The end of ultra-low rates reshapes currency and debt dynamics.", sample: true },
-      { type: "Problem", head: "Record-low births intensify labor shortage", sum: "Policymakers weigh immigration and automation responses.", sample: true },
+      { type: "Headwinds", head: "Record-low births intensify labor shortage", sum: "Policymakers weigh immigration and automation responses.", sample: true },
       { type: "Geopolitics", head: "Defense buildup and regional alliances expand", sum: "Japan continues to raise defense spending toward 2% of GDP.", sample: true }
     ]
   },
@@ -108,7 +108,7 @@ window.COUNTRIES = [
     news: [
       { type: "Politics", head: "Budget negotiations test fragile governing coalition", sum: "Failure to pass a budget can topple governments.", sample: true },
       { type: "Economy", head: "Rating agencies and bond markets watch the deficit trajectory", sum: "Spreads over German bonds are a barometer of confidence.", sample: true },
-      { type: "Problem", head: "Strikes and protests over reforms", sum: "Labor and farmer movements remain politically potent.", sample: true }
+      { type: "Headwinds", head: "Strikes and protests over reforms", sum: "Labor and farmer movements remain politically potent.", sample: true }
     ]
   },
   {
@@ -128,8 +128,8 @@ window.COUNTRIES = [
     strengths: ["Demographic dividend", "Fast-growing digital economy", "Strategic position between blocs"],
     news: [
       { type: "Economy", head: "India remains among the fastest-growing large economies", sum: "Infrastructure spending and services exports drive expansion.", sample: true },
-      { type: "Breakthrough", head: "Digital payments and space program milestones", sum: "UPI scale and ISRO missions boost global profile.", sample: true },
-      { type: "Problem", head: "Heat waves and air pollution strain cities", sum: "Climate adaptation is a growing policy priority.", sample: true }
+      { type: "Progress", head: "Digital payments and space program milestones", sum: "UPI scale and ISRO missions boost global profile.", sample: true },
+      { type: "Headwinds", head: "Heat waves and air pollution strain cities", sum: "Climate adaptation is a growing policy priority.", sample: true }
     ]
   },
   {
@@ -149,7 +149,7 @@ window.COUNTRIES = [
     strengths: ["Global financial center", "World-class universities and life sciences", "Strong rule of law"],
     news: [
       { type: "Economy", head: "Growth, inflation and Bank of England decisions in focus", sum: "Interest rate path shapes mortgages and government borrowing.", sample: true },
-      { type: "Problem", head: "NHS waiting times and housing affordability", sum: "Public services remain a central political issue.", sample: true },
+      { type: "Headwinds", head: "NHS waiting times and housing affordability", sum: "Public services remain a central political issue.", sample: true },
       { type: "Geopolitics", head: "Defense spending and Ukraine support", sum: "The UK is a leading European military supporter of Kyiv.", sample: true }
     ]
   },
@@ -170,8 +170,8 @@ window.COUNTRIES = [
     strengths: ["Agricultural and mineral wealth", "Clean electricity mix", "Large consumer market"],
     news: [
       { type: "Economy", head: "Central bank rate decisions and fiscal framework in focus", sum: "Investors watch spending rules and inflation expectations.", sample: true },
-      { type: "Problem", head: "Deforestation, wildfires and drought in the Amazon", sum: "Climate extremes are affecting rivers, farming and energy.", sample: true },
-      { type: "Breakthrough", head: "Record harvests and growing biofuel output", sum: "Brazil strengthens its role in global food and green energy.", sample: true }
+      { type: "Headwinds", head: "Deforestation, wildfires and drought in the Amazon", sum: "Climate extremes are affecting rivers, farming and energy.", sample: true },
+      { type: "Progress", head: "Record harvests and growing biofuel output", sum: "Brazil strengthens its role in global food and green energy.", sample: true }
     ]
   },
   {
@@ -191,8 +191,8 @@ window.COUNTRIES = [
     strengths: ["Large young population and market", "Oil and gas reserves", "Dynamic fintech and creative industries"],
     news: [
       { type: "Economy", head: "Reform program and naira stability watched by investors", sum: "Inflation and food prices remain the main household concern.", sample: true },
-      { type: "Problem", head: "Armed groups and kidnappings in the north and northwest", sum: "Insecurity disrupts farming and local economies.", sample: true },
-      { type: "Breakthrough", head: "Fintech and startup ecosystem keeps attracting capital", sum: "Lagos remains one of Africa's top tech hubs.", sample: true }
+      { type: "Headwinds", head: "Armed groups and kidnappings in the north and northwest", sum: "Insecurity disrupts farming and local economies.", sample: true },
+      { type: "Progress", head: "Fintech and startup ecosystem keeps attracting capital", sum: "Lagos remains one of Africa's top tech hubs.", sample: true }
     ]
   },
   {
