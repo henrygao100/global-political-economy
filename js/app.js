@@ -67,12 +67,19 @@ async function liveNews(countries) {
 function topbar(active) {
   return `<header class="topbar"><div class="wrap bar">
     <a class="brand" href="index.html"><span class="logo">◈</span> Global Political Economy</a>
-    <nav><a href="index.html" class="${active === "home" ? "on" : ""}">Markets</a>
-    <a href="index.html#conflict">Conflict</a><a href="index.html#news">News</a><a href="index.html#regions">Regions</a></nav>
+    <nav><a href="index.html#conflict">Conflict</a><a href="index.html#news">News</a><a href="index.html#regions">Regions</a></nav>
     <input id="search" type="search" placeholder="Search countries…" autocomplete="off" aria-label="Search countries">
-    <div id="results" class="results" hidden></div></div></header>`;
+    <div id="results" class="results" hidden></div></div>
+    <div class="mkt" id="mkt">
+      <div class="wrap"><button type="button" id="mktbtn" class="mktbar" aria-expanded="false" aria-controls="mktpanel" title="Show all markets">
+        <span class="mktitems" id="mktitems"><span class="mini">Loading markets…</span></span>
+        <span class="mkttoggle"><span id="mktlive"></span><span class="lbl">All markets</span><span class="chev">▾</span></span>
+      </button></div>
+      <div class="mktpanel" id="mktpanel" hidden><div class="wrap"><div id="mktbody"></div></div></div>
+    </div></header>`;
 }
 function wireSearch() {
+  wireMarkets();
   const inp = $("#search"), box = $("#results");
   inp.addEventListener("input", () => {
     const q = inp.value.trim().toLowerCase();
@@ -269,4 +276,31 @@ function flagImg(c) {
   const iso = String(c.code || "").toLowerCase();
   if (!iso) return "<span></span>";
   return `<img class="flag" src="https://flagcdn.com/w80/${iso}.png" srcset="https://flagcdn.com/w160/${iso}.png 2x" width="40" alt="Flag of ${esc(c.name)}" loading="lazy" onerror="this.style.display='none'">`;
+}
+
+// ---- Markets banner: major indices always visible in the sticky header; click to open everything ----
+const BANNER_SYMS = ["^GSPC", "^IXIC", "^DJI", "^FTSE", "^GDAXI", "^N225"];
+function allQuotes() { return window.MARKETS ? Object.values(MARKETS.groups).flat() : []; }
+function bannerItem(m) {
+  const has = m.v != null, up = m.chg >= 0, dp = m.v >= 1000 ? 0 : m.v >= 100 ? 1 : 2;
+  const val = has ? m.v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp }) : "—";
+  return `<span class="mi"><span class="mn">${esc(m.name)}</span><span class="mv">${val}</span>${has ? `<span class="mc ${up ? "good" : "bad"}">${up ? "▲" : "▼"} ${Math.abs(m.chg).toFixed(2)}%</span>` : ""}</span>`;
+}
+function renderMarketsBanner(live) {
+  const items = $("#mktitems"); if (!items) return;
+  if (!window.MARKETS) { items.innerHTML = '<span class="mini">Market data unavailable</span>'; return; }
+  const q = allQuotes();
+  items.innerHTML = BANNER_SYMS.map(s => q.find(m => m.sym === s)).filter(Boolean).map(bannerItem).join("");
+  $("#mktlive").innerHTML = live ? '<span class="dot" title="Live, updates every minute"></span>' : "";
+  $("#mktbody").innerHTML = `<p class="mini" style="margin:0 0 10px">${live ? "Live, updates every minute" : "Snapshot (live feed not connected)"} · as of ${new Date(MARKETS.asof).toLocaleTimeString()} · daily change versus the previous close</p>
+    <div class="mgrid">${Object.entries(MARKETS.groups).map(([g, list]) => `<div class="card"><h3>${esc(g)}</h3>${list.map(marketRow).join("")}</div>`).join("")}</div>`;
+}
+function wireMarkets() {
+  const btn = $("#mktbtn"), panel = $("#mktpanel"), box = $("#mkt"); if (!btn) return;
+  const set = open => { panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); box.classList.toggle("open", open); };
+  btn.addEventListener("click", () => set(panel.hidden));
+  document.addEventListener("click", e => { if (!panel.hidden && !e.target.closest("#mkt")) set(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { set(false); btn.focus(); } });
+  renderMarketsBanner(false);
+  poll(async () => { window.MARKETS = await api("/markets"); renderMarketsBanner(true); }, MARKET_MS);
 }
