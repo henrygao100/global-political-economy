@@ -1,3 +1,6 @@
 name = "gpe-api"
 main = "index.js"
 compatibility_date = "2024-11-01"
+
+[ai]
+binding = "AI"

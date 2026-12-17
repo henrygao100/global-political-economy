@@ -6,7 +6,7 @@
 // Browsers can't call these upstream sources directly (no CORS), so this proxies and caches.
 
 const MARKET_TTL = 60, NEWS_TTL = 3600, PRED_TTL = 60;
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v13";
 
 const GROUPS = {
   "Equity indices": [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^GDAXI", "DAX"], ["^FCHI", "CAC 40"], ["^N225", "Nikkei 225"], ["000001.SS", "Shanghai Comp."], ["^NSEI", "Nifty 50"], ["^BVSP", "Bovespa"]],
@@ -50,16 +50,63 @@ async function markets() {
 }
 
 // ---------- news ----------
-const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").trim();
+// Headlines come from Bing News and the Guardian; categories are assigned by a small AI model (see aiClassify).
+const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#([0-9]+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&amp;/g, "&").trim();
 const tag = (x, t) => { const m = x.match(new RegExp("<" + t + "[^>]*>([^]*?)</" + t + ">")); return m ? decode(m[1]) : ""; };
 
+// Order matters: peace/deal news is Progress even though it mentions war words; problems beat generic good-news words.
+const RE_PEACE = /(peace (talks|deal|agreement|accord|plan|process)|ceasefire (deal|agreement|agreed|holds|talks)|truce|treaty|accord|reconciliation)/;
+const RE_GEO = /(war|attack|strike|missile|troops|military|sanction|tension|clash|invasion|ceasefire|nuclear|drone|airstrike|border)/;
+const RE_HEADWINDS = /(crisis|protest|crash|collapse|flood|famine|shortage|recession|default|unrest|killed|scandal|slump|layoffs|downgrade|plunge|deficit|strain|outbreak|drought|wildfire|inflation (surge|spike|jump)|debt (crisis|distress)|blackout|corruption|shutdown|cuts)/;
+const RE_PROGRESS = /(breakthrough|launch|discover|first-ever|innovation|milestone|approves|approval|agreement|inks|signs|recovery|expands|expansion|boost|surge in exports|development|infrastructure|investment|invest|investing|renewable|solar|wind (farm|power|energy)|clean energy|green hydrogen|hydropower|geothermal|vaccine|medicine|drug|treatment|cure|hospital|health|clinic|welfare|social (program|programme|housing)|poverty|education|school|pension|literacy|jobs|employment|trade deal|funding|grant|loan|upgrade|opens|opened|completes|completed|inaugurat|new (plant|factory|port|railway|rail|airport|bridge|road|metro|line)|growth|record (exports|harvest|growth|high))/;
 function classify(title) {
   const t = title.toLowerCase();
-  if (/(war|attack|strike|missile|troops|military|sanction|tension|clash|invasion|ceasefire|nuclear)/.test(t)) return "Geopolitics";
-  if (/(breakthrough|launch|discover|first-ever|innovation|wins|approves|milestone|agreement|inks|recovery|expands|boost|surge in exports)/.test(t)) return "Progress";
-  if (/(crisis|protest|crash|collapse|flood|famine|shortage|recession|default|unrest|killed|scandal|slump|layoffs|downgrade|plunge|deficit|strain)/.test(t)) return "Headwinds";
+  if (RE_PEACE.test(t)) return "Progress";
+  if (RE_GEO.test(t)) return "Geopolitics";
+  if (RE_HEADWINDS.test(t)) return "Headwinds";
+  if (RE_PROGRESS.test(t)) return "Progress";
   if (/(election|vote|parliament|minister|president|coalition|government|court|law|bill)/.test(t)) return "Politics";
   return "Economy";
+}
+
+// ---- AI classification (Cloudflare Workers AI). Falls back to the keyword rules above if unavailable. ----
+const CATEGORIES = ["Progress", "Headwinds", "Geopolitics", "Politics", "Economy", "Other"];
+const AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // the 8B models mislabel too many headlines
+const AI_BATCH = 24;
+const aiStats = { ok: 0, total: 0 };
+// Classify one batch. Output format is one line per headline ("3. Progress"), which small models follow more reliably than a JSON array.
+async function aiBatch(env, titles) {
+  const list = titles.map((t, i) => (i + 1) + ". " + t.slice(0, 160)).join("\n");
+  const prompt = "Classify each news headline into one category:\n" +
+    "Progress: positive developments such as economic or infrastructure development, new investment or projects, medicine and health advances, welfare and education gains, renewable energy, peace talks and agreements, trade deals, tech or science achievements.\n" +
+    "Headwinds: problems such as crises, recessions, shortages, unrest, disasters, scandals, layoffs, debt, outbreaks, downgrades.\n" +
+    "Geopolitics: war, military action, sanctions, security tension.\n" +
+    "Politics: elections, governments, courts, legislation.\n" +
+    "Economy: markets, prices, central banks, data and neutral business news.\n" +
+    "Other: culture, film, music, sport, lifestyle, obituaries, reviews, travel, personal stories, anything not about politics or the economy.\n" +
+    "Reply with only lines like '1. Progress', one per headline.\n\nHeadlines:\n" + list;
+  const out = await env.AI.run(AI_MODEL, { messages: [{ role: "user", content: prompt }], max_tokens: 20 + titles.length * 7, temperature: 0 });
+  // Models return either {response} or an OpenAI-style {choices:[{message:{content}}]}
+  const text = typeof out === "string" ? out : (out && (out.response || (out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content))) || "";
+  const res = new Array(titles.length).fill(null);
+  for (const line of String(text).split("\n")) {
+    const m = line.match(/^\s*(\d+)\s*[.:)\-]\s*([A-Za-z]+)/);
+    if (!m) continue;
+    const i = parseInt(m[1], 10) - 1, cat = CATEGORIES.find(c => c.toLowerCase() === m[2].toLowerCase());
+    if (cat && i >= 0 && i < titles.length) res[i] = cat;
+  }
+  return res;
+}
+async function aiClassify(env, titles) {
+  if (!env || !env.AI || !titles.length) return null;
+  const out = [];
+  for (let i = 0; i < titles.length; i += AI_BATCH) {
+    let part;
+    try { part = await aiBatch(env, titles.slice(i, i + AI_BATCH)); } catch { part = new Array(Math.min(AI_BATCH, titles.length - i)).fill(null); }
+    out.push(...part);
+  }
+  aiStats.total += out.length; aiStats.ok += out.filter(Boolean).length;
+  return out;
 }
 
 async function rss(url) {
@@ -69,39 +116,60 @@ async function rss(url) {
   return [...xml.matchAll(/<item>([^]*?)<\/item>/g)].map(m => m[1]);
 }
 
+// Guardian sections that are not news about politics or the economy.
+const NON_NEWS = /theguardian\.com\/(film|music|culture|books|stage|tv-and-radio|artanddesign|lifeandstyle|sport|football|travel|food|fashion|games|games|crosswords|technology\/games|society\/obituaries|[a-z-]+\/(gallery|picture|video)|news\/gallery|world\/gallery|[a-z]+\/series\/)/;
 // Bing wraps article links in a tracking redirect; the real URL is in the "url" parameter.
 function bingUrl(link) { try { return new URL(link).searchParams.get("url") || link; } catch { return link; } }
 
-async function fromBing(name) {
-  const items = await rss("https://www.bing.com/news/search?format=rss&q=" + encodeURIComponent(name + " economy politics"));
-  return items.map(it => ({ head: tag(it, "title"), url: bingUrl(tag(it, "link")), source: tag(it, "News:Source"), date: new Date(tag(it, "pubDate")) }));
+// One broad search plus four targeted "good news" searches. Plain phrasing works far better with Bing than long OR chains.
+const BING_GENERAL = "economy politics";
+const BING_PROGRESS = [
+  "announces new investment infrastructure project",
+  "renewable energy solar wind project",
+  "health hospital vaccine medicine",
+  "signs agreement trade deal peace talks"
+];
+async function fromBing(name, topics, fromProgress) {
+  const items = await rss("https://www.bing.com/news/search?format=rss&q=" + encodeURIComponent(name + " " + topics));
+  return items.map(it => ({ head: tag(it, "title"), url: bingUrl(tag(it, "link")), source: tag(it, "News:Source"), date: new Date(tag(it, "pubDate")), fromProgress }));
 }
 async function fromGuardian(id) {
   const items = await rss("https://www.theguardian.com/" + GUARDIAN[id] + "/rss");
   return items.map(it => ({ head: tag(it, "title"), url: tag(it, "link"), source: "The Guardian", date: new Date(tag(it, "pubDate")) }));
 }
 
-async function countryNews(id, name) {
-  const sources = [fromBing(name)];
-  if (GUARDIAN[id]) sources.push(fromGuardian(id));
-  const results = await Promise.allSettled(sources);
-  const all = results.flatMap(r => (r.status === "fulfilled" ? r.value : []));
-  if (!all.length) throw new Error(results.map(r => r.reason && r.reason.message).join("; "));
-  const seen = new Set(), now = Date.now();
-  return all
-    .filter(n => n.head && n.url && !isNaN(n.date) && now - n.date < MAX_AGE_MS)
-    .sort((x, y) => y.date - x.date)
-    .filter(n => { const k = n.head.toLowerCase().slice(0, 60); return seen.has(k) ? false : (seen.add(k), true); })
-    .slice(0, 10)
-    .map(n => ({ head: n.head, url: n.url, source: n.source, date: n.date.toISOString(), type: classify(n.head) }));
+async function countryNews(id, name, env) {
+  const general = [fromBing(name, BING_GENERAL, false)];
+  if (GUARDIAN[id]) general.push(fromGuardian(id));
+  const [gRes, ...pRes] = await Promise.all([Promise.allSettled(general), ...BING_PROGRESS.map(t => Promise.allSettled([fromBing(name, t, true)]))]);
+  const flat = rs => rs.flatMap(r => (r.status === "fulfilled" ? r.value : []));
+  const generalItems = flat(gRes), progressSets = pRes.map(flat);
+  if (!generalItems.length && !progressSets.some(s => s.length)) throw new Error("no news sources responded");
+  const now = Date.now();
+  const ok = n => n.head && n.url && !isNaN(n.date) && now - n.date < MAX_AGE_MS && !NON_NEWS.test(n.url);
+  const byDate = (x, y) => y.date - x.date;
+  // Candidate pool: newest general headlines plus the newest few from each targeted search.
+  const candidates = [...generalItems.filter(ok).sort(byDate).slice(0, 14), ...progressSets.flatMap(s => s.filter(ok).sort(byDate).slice(0, 4))];
+  const seen = new Set();
+  const pool = candidates.filter(n => { const k = n.head.toLowerCase().slice(0, 60); return seen.has(k) ? false : (seen.add(k), true); });
+  const ai = await aiClassify(env, pool.map(n => n.head));
+  const items = pool.map((n, i) => ({
+    head: n.head, url: n.url, source: n.source, date: n.date.toISOString(),
+    type: (ai && ai[i]) || classify(n.head)
+  })).filter(i => i.type !== "Other").sort((x, y) => (x.date < y.date ? 1 : -1));
+  // Keep the newest Progress stories even if they are older than other headlines.
+  const progress = items.filter(i => i.type === "Progress").slice(0, 6);
+  const rest = items.filter(i => i.type !== "Progress").slice(0, 14 - progress.length);
+  return [...progress, ...rest].sort((x, y) => (x.date < y.date ? 1 : -1));
 }
 
-async function news() {
+async function news(env) {
   const countries = {}, errors = {};
+  aiStats.ok = 0; aiStats.total = 0;
   await Promise.all(Object.entries(COUNTRY_QUERIES).map(async ([id, name]) => {
-    try { countries[id] = await countryNews(id, name); } catch (e) { errors[id] = e.message; countries[id] = []; }
+    try { countries[id] = await countryNews(id, name, env); } catch (e) { errors[id] = e.message; countries[id] = []; }
   }));
-  return { asof: new Date().toISOString(), countries, errors };
+  return { asof: new Date().toISOString(), countries, errors, ai: { classified: aiStats.ok, of: aiStats.total } };
 }
 
 // ---------- prediction markets (Polymarket public search) ----------
@@ -162,8 +230,8 @@ export default {
       if (u.pathname === "/markets") return await cached(request, ctx, MARKET_TTL, markets);
       if (u.pathname === "/news") {
         const name = (p.get("name") || "").slice(0, 60);
-        if (name) return await cached(request, ctx, NEWS_TTL, async () => ({ asof: new Date().toISOString(), items: await countryNews(p.get("id") || "", name) }));
-        return await cached(request, ctx, NEWS_TTL, news);
+        if (name) return await cached(request, ctx, NEWS_TTL, async () => ({ asof: new Date().toISOString(), items: await countryNews(p.get("id") || "", name, env) }));
+        return await cached(request, ctx, NEWS_TTL, () => news(env));
       }
       if (u.pathname === "/predictions") {
         const q = (p.get("q") || "").slice(0, 100);

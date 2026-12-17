@@ -43,12 +43,15 @@ function poll(fn, ms) {
   document.addEventListener("visibilitychange", tick);
 }
 const MARKET_MS = 60 * 1000, NEWS_MS = 60 * 60 * 1000;
-function liveNews(data) {
-  COUNTRIES.forEach(c => {
-    const items = data.countries[c.id];
-    if (items && items.length) c.news = items;
-  });
-  window.NEWS_LIVE = data.asof;
+// Fetch headlines for each given country in parallel (one small request per country keeps every Worker call light).
+async function liveNews(countries) {
+  await Promise.all(countries.map(async c => {
+    try {
+      const j = await api("/news?id=" + encodeURIComponent(c.id) + "&name=" + encodeURIComponent(c.name));
+      if (j.items && j.items.length) c.news = j.items;
+    } catch (e) { console.warn("news failed for", c.id, e.message); }
+  }));
+  window.NEWS_LIVE = new Date().toISOString();
 }
 function topbar(active) {
   return `<header class="topbar"><div class="wrap bar">
